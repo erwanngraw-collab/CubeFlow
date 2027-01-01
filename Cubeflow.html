@@ -3030,6 +3030,11 @@ header .wrap.bar{gap:6px}
   .time-cards .time-head .square { width: 34px; }
 }
 @media (max-width: 370px) {
+  header .wrap.bar { padding-inline: 8px; }
+  .bar .brand { font-size: 16px; gap: 5px; }
+  .bar .brand svg { width: 22px; }
+  #tools button[data-fold="puzzle"] { padding-inline: 6px; gap: 4px; }
+  #tools button[data-fold="puzzle"] svg:first-child { display: none; }
   #nav > button, #nav > .fold > button { font-size: 11px; }
 }
 
@@ -5747,6 +5752,12 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
   const get = size => db[size].groups.find(g=>g.id===db[size].current);
   const name = size => get(size).name;
   const rows = size => get(size).rows.map(r=>({...r}));
+  function findAttempt(size,id){
+    for(const group of db[size]?.groups ?? []){
+      const row=group.rows.find(r=>r.id===id);
+      if(row)return {ms:row.ms,penalty:row.penalty};
+    }
+  }
   function text(value,max){
     if(typeof value!=='string'||value.length>max)throw Error('Invalid text field.');
     return value;
@@ -6154,7 +6165,7 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     }
     save(size);
   }
-  window.Solves={collection,changeCube,clean,dialog,duration,best,score,deleteLatest,togglePenalty,rows,add,edit,sessions,name,history,format,avg};
+  window.Solves={collection,changeCube,clean,dialog,duration,best,score,deleteLatest,togglePenalty,rows,findAttempt,add,edit,sessions,name,history,format,avg};
 })();
 
 </script>
@@ -6993,6 +7004,8 @@ function inspectionPenalty(elapsed) {
   return elapsed >= 17000 ? -1 : elapsed >= 15000 ? 2000 : 0;
 }
 const Timer = (() => {
+  const cardKey = 'cubeflow.timer.cards.v1';
+  let closedCards;
   let active = false,
     stage = 'idle',
     scramble = '',
@@ -7144,8 +7157,16 @@ const Timer = (() => {
     blockUntil = 0;
     device = false;
     armed = false;
+    if (!closedCards) {
+      closedCards = { ...db.closedCards };
+      try {
+        const saved = localStorage.getItem(cardKey);
+        if (saved) closedCards = { ...JSON.parse(saved) };
+        else if (db.closedCards) localStorage.setItem(cardKey, JSON.stringify(closedCards));
+      } catch { /* Keep preferences in memory when storage is unavailable. */ }
+    }
     function card(id, glyph, title, actions) {
-      const closed = db.closedCards?.[id] ?? (id !== 'totals' && matchMedia('(max-width: 760px)').matches);
+      const closed = closedCards[id] ?? (id !== 'totals' && matchMedia('(max-width: 760px)').matches);
       return `<section><div class="time-head">
         <button class="card-toggle" aria-controls="${id}" aria-expanded="${!closed}">${icon(glyph)}${title}${icon('down')}</button>
         ${actions}</div><div id="${id}" ${closed ? 'hidden' : ''}></div></section>`;
@@ -7186,14 +7207,15 @@ const Timer = (() => {
         ${card('net', 'cube', info.size ? 'Scramble preview' : info.name + ' notation', control('view', 'Enlarge scramble', 'expand'))}
       </div></section>`;
     for (const toggle of document.querySelectorAll('.time-cards .card-toggle')) {
-      toggle.onclick = () => {
+      toggle.onclick = (event) => {
         const id = toggle.getAttribute('aria-controls');
         const content = document.getElementById(id);
         content.hidden = !content.hidden;
         toggle.setAttribute('aria-expanded', String(!content.hidden));
-        db.closedCards ??= {};
-        db.closedCards[id] = content.hidden;
-        persist();
+        if (event.detail > 0) toggle.blur();
+        closedCards[id] = content.hidden;
+        try { localStorage.setItem(cardKey, JSON.stringify(closedCards)); }
+        catch { toast('Dashboard preferences will last for this visit only.'); }
       };
     }
     window.Atmosphere?.mount($('#atmo'));
@@ -7427,6 +7449,7 @@ const Timer = (() => {
     const used = scramble;
     phase('idle');
     cache[timerEvent] = '';
+    if (!Competition.canRecord()) return;
     const attempt = Solves.add(timerEvent, {
       ms: Math.max(0, Math.floor(ms)),
       scramble: used,
@@ -8072,8 +8095,10 @@ const Competition = (() => {
   }
   const {score,duration,avg,format}=Solves;
   const records=new Map();
-  let active, relayOrigin;
+  let active, relayOrigin, releaseDaily;
   function pause(){
+    releaseDaily?.();
+    releaseDaily=undefined;
     if(active?.mode==='relay')timerEvent=relayOrigin;
     active=null;
   }
@@ -8104,8 +8129,21 @@ const Competition = (() => {
     const n=({daily:1,ghost:1,relay:3,ranked:5})[mode]||eventInfo(size).count;
     const r={mode,size,n,period:period(mode),rows:[],rating:1000,profile:0};
     let old=records.get(key(r));
-    try{old??=JSON.parse(localStorage.getItem(key(r)))}catch{}
+    try{
+      if(!old || mode==='daily'){
+        const stored=JSON.parse(localStorage.getItem(key(r)));
+        if(stored?.period===r.period)old=stored;
+      }
+    }catch{}
     if(old?.period===r.period&&old.size===size&&old.mode===mode&&old.n===n&&Array.isArray(old.rows)){
+      // History may have been edited before this competition was opened.
+      for(const row of old.rows){
+        const attempt=Solves.findAttempt(row.size,row.id);
+        if(attempt){
+          row.ms=attempt.ms;
+          row.penalty=attempt.penalty;
+        }
+      }
       records.set(key(r),old);
       return old;
     }
@@ -8183,8 +8221,9 @@ const Competition = (() => {
     }
     host.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>choose('target',b));
     const start=$('#comp-start');
-    if(start)start.onclick=()=>{
+    function begin(){
       if(r.period!==period(mode))return show(mode);
+      if(mode==='daily' && load(mode).rows.length)return show(mode);
       if(done){
         if(mode==='ranked')r.rating=rating(r);
         r.rows=[];
@@ -8193,12 +8232,22 @@ const Competition = (() => {
       if(mode==='ghost')r.target=Number(host.querySelector('[data-target][aria-pressed=true]').dataset.target);
       Battle.stop();
       active=r;
-      save(r);
+      if(mode!=='daily')save(r);
       if(mode==='relay'){
         relayOrigin=timerEvent;
         timerEvent=legs[r.rows.length];
       }
       navigate('timer');
+    }
+    if(start)start.onclick=()=>{
+      if(mode!=='daily'||!navigator.locks)return begin();
+      // Hold the event lock through the history write. Closing the tab releases it too.
+      navigator.locks.request(key(r),{ifAvailable:true},lock=>{
+        if(!start.isConnected)return;
+        if(!lock)return toast('Daily scramble is open in another tab.');
+        begin();
+        if(active===r)return new Promise(resolve=>{releaseDaily=resolve});
+      });
     };
   }
   function badge(){
@@ -8216,6 +8265,13 @@ const Competition = (() => {
     const meter=$('#ghost-race');
     meter.value=Math.min(1,elapsed/Math.max(1,active.target));
     meter.classList.toggle('behind',meter.value===1);
+  }
+  function canRecord(){
+    if(active?.mode!=='daily')return true;
+    if(active.period===period('daily')&&!load('daily').rows.length)return true;
+    navigate('competition','daily');
+    toast('This daily scramble has expired or was already completed.');
+    return false;
   }
   function finish(size,attempt){
     if(!active||attempt.source==='Manual')return false;
@@ -8251,7 +8307,7 @@ const Competition = (() => {
       }
     }
   });
-  return {modes,bots,botTime,show,badge,fixed,inspection,race,finish,pause};
+  return {modes,bots,botTime,show,badge,fixed,inspection,race,canRecord,finish,pause};
 })();
 
 </script>
@@ -8412,6 +8468,9 @@ const Training = (() => {
     tr('stage').innerHTML='<div id="tr-pattern">'+cube.diagram(pick(bySet('OLL')))+'</div>';
     tr('body').innerHTML=field('set','Case set',['OLL','PLL','F2L'])+
       '<p>Identify ten cases. Each response counts once. Review the answer before moving on.</p><div id="tr-quiz">'+button('begin','Start challenge',true)+'</div>';
+    tr('set').onchange=()=>{
+      tr('pattern').innerHTML=cube.diagram(pick(bySet(tr('set').selectedOptions[0].text)));
+    };
     tr('begin').onclick=()=>{
       tr('set').disabled=true;
       const pool=bySet(tr('set').selectedOptions[0].text),deck=shuffle(pool).slice(0,10);
@@ -8427,7 +8486,10 @@ const Training = (() => {
           elapsed+=time;
           const right=choices[j]===c;
           Progression.record(right?'recognized':'missed');
-          if(right)points++;
+          if(right){
+            points++;
+            tr('quiz').querySelector('h2').textContent=`Case ${i+1} / 10 · ${points} correct`;
+          }
           tr('quiz').querySelectorAll('button').forEach((btn,k)=>{
             btn.disabled=true;
             if(choices[k]===c)btn.classList.add('tr-right');
