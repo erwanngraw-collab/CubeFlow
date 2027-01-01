@@ -532,7 +532,10 @@ async function action(a, el) {
       if (page === 'timer') Timer.pauseDevice();
       dialog(
         'Settings',
-        `<div class="t-options"><div id="wall-settings"></div><label>Timer input<select id="timerInput"><option value="keyboard">Keyboard / touch</option><option value="wired">Stackmat G4 / G5 · wired audio</option></select></label><div id="sm-test" hidden></div><div class="opt-row"><label>Hold to start<select id="delay">${[0, 150, 300, 500, 750, 1000].map((n) => `<option value="${n}" ${n === (db.hold ?? 300) ? 'selected' : ''}>${n ? n / 1000 + ' s' : 'Instant'}</option>`).join('')}</select></label><label>Precision<select id="places"><option value="2">0.00</option><option value="3" ${db.places === 3 ? 'selected' : ''}>0.000</option></select></label></div>
+        `<div class="t-options"><div id="wall-settings"></div><label>Timer input<select id="timerInput"><option value="keyboard">Keyboard / touch</option><option value="wired">Stackmat G4 / G5 · wired audio</option></select></label><div id="sm-test" hidden></div><div class="opt-row"><div class="hold-field"><label for="delay">Hold to start</label><div class="hold-stepper">
+<button type="button" id="hold-less" aria-label="Decrease hold time">−</button>
+<select id="delay">${Array.from({length:61},(_,i)=>i*50).map(n=>`<option value="${n}" ${n===(db.hold??300)?'selected':''}>${n ? (n/1000).toFixed(2)+' s' : 'Instant'}</option>`).join('')}</select>
+<button type="button" id="hold-more" aria-label="Increase hold time">+</button></div></div><label>Precision<select id="places"><option value="2">0.00</option><option value="3" ${db.places === 3 ? 'selected' : ''}>0.000</option></select></label></div>
 <label><input type="checkbox" id="inspect" ${db.inspect ? 'checked' : ''}> 15-second inspection (except blindfolded)</label><label><input type="checkbox" id="signals" ${db.signals !== false ? 'checked' : ''}> Inspection sounds at 8 and 12 seconds</label><div id="timer-audio"></div><label><input type="checkbox" id="blind" ${db.blind ? 'checked' : ''}> Hide time while solving</label>
 <label><input type="checkbox" id="cfop-mode" ${db.cfop ? 'checked' : ''}> CFOP splits · 3×3 and One-Handed</label>
 <p>Keyboard or touch only. Press Space or tap after Cross, F2L, OLL and PLL. The fourth press stops the timer.</p>
@@ -542,6 +545,16 @@ async function action(a, el) {
       Atmosphere.settings($('#wall-settings'));
       TimerAudio.settings($('#timer-audio'));
       TimerLook.settings($('#timer-look'));
+      const delay = $('#delay');
+      const adjustHold = (step) => {
+        delay.selectedIndex = Math.min(delay.length - 1, Math.max(0, delay.selectedIndex + step));
+        $('#hold-less').disabled = delay.selectedIndex === 0;
+        $('#hold-more').disabled = delay.selectedIndex === delay.length - 1;
+      };
+      $('#hold-less').onclick = () => adjustHold(-1);
+      $('#hold-more').onclick = () => adjustHold(1);
+      delay.onchange = () => adjustHold(0);
+      adjustHold(0);
       const selector = $('#timerInput'),
         test = $('#sm-test');
       selector.value = db.timerInput || 'keyboard';

@@ -111,6 +111,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <link rel="stylesheet" href="statistics.css">
     <link rel="stylesheet" href="training.css">
     <link rel="stylesheet" href="layout.css">
+    <link rel="stylesheet" href="sessions.css">
+    <link rel="stylesheet" href="rounds.css">
+    <link rel="stylesheet" href="session-timer.css">
 </head>
   <body>
     <header>
@@ -343,7 +346,7 @@ window.CASES = [
     const centers=Object.fromEntries(faces.map((f,i)=>[start[9*i+4],f]));
     return start.map(s=>centers[s]);
   }
-  const svg=(body,label)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
+  const svg=(body,label)=>`<svg data-cube-art xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
   const rect=(x,y,w,h,r,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
   function arrows(s) {
     // The rows around U are enumerated clockwise from the back left.
@@ -540,7 +543,7 @@ window.CASES = [
   function setup(alg) {
     return apply(tokens(inverse(alg)));
   }
-  const svg=(body,label)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
+  const svg=(body,label)=>`<svg data-cube-art xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
   const rect=(x,y,w,h,r,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
   // The side strips unfold away from the top face. PBL includes the
   // bottom rows so both pairs of bars can be recognized at once.
@@ -2546,6 +2549,8 @@ SOFTWARE.
     <script src="scrambow.js"></script>
     <script src="events.js"></script>
     <script src="solves.js"></script>
+    <script src="sessions.js"></script>
+    <script src="rounds.js"></script>
     <script src="statistics.js"></script>
     <script src="atmosphere.js"></script>
     <script src="folds.js"></script>

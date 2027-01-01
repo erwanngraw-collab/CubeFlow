@@ -12,6 +12,7 @@
 
   // Compare official rounded results, including +2 and DNF, just as in history.
   function best(size, n) {
+    if (Solves.session(size).kind === 'play') return {seconds: Infinity, display: '—'};
     const rows = Solves.rows(size).filter(r => new Date(r.date).getFullYear() === 2027);
     let seconds = Infinity, display = '—';
     for (let end = n; end <= rows.length; end++) {

@@ -77,3 +77,21 @@
   #battle-page .battle-bots button{padding-inline:2px}
   #battle-page table{font-size:13px}
 }
+.sim-head, .sim-sessions button, .sim-sessions strong {
+  display:flex; gap:12px; align-items:center; justify-content:space-between;
+}
+.sim-head {flex-wrap:wrap}
+.sim-head > div {flex:1 1 320px}
+.sim-title {font-size:17px;margin:28px 0 12px}
+.sim-sessions {display:grid;gap:10px}
+.sim-sessions button, .sim-quick {
+  background:var(--panel);border:1px solid var(--line);padding:18px;
+  text-align:left;border-radius:18px;overflow-wrap:anywhere
+}
+.sim-sessions button {flex-wrap:wrap}
+.sim-sessions button:hover {border-color:var(--lime)}
+.sim-sessions small {display:block;margin-top:7px;color:var(--muted)}
+.sim-sessions strong {font-size:13px;color:var(--lime);gap:4px}
+.sim-quick {margin-top:24px}
+.sim-quick summary {cursor:pointer;font-weight:600}
+.sim-quick section {margin-top:20px;border-top:1px solid var(--line);padding-top:18px}

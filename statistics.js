@@ -54,6 +54,7 @@ window.Statistics = (() => {
 
   function show(size,state={}){
     const rows=Solves.rows(size),times=rows.map(score),ok=times.filter(Number.isFinite);
+    const sim=Solves.session(size).kind==='sim';
     const {active,cubes,attempts}=Solves.collection(size);
     const months=new Map([Date.now(),...attempts.map(r=>r.date)].map(ms=>[monthKey(ms),ms]));
     const records=[];
@@ -69,17 +70,19 @@ window.Statistics = (() => {
         <button class="sv-btn" data-act="page:history">Solve history</button>
         <button class="sv-btn sv-yes" id="st-session">Manage sessions</button></div></div>
       <div class="sv-sub"><b class="sv-lime">${eventInfo(size).name}</b> &nbsp; / &nbsp; ${clean(Solves.name(size))} · ${count(rows.length)}</div>
+      ${sim && (!state.panel || ['averages','museum'].includes(state.panel)) ? Rounds.html(size) : ''}
       <div class="st-grid">
         <section class="sv-panel" data-panel="consistency"><h2>Consistency score</h2>${consistency(ok)}</section>
         <section class="sv-panel" data-panel="distribution"><div class="sv-flex"><h2>Time distribution</h2>
           <select aria-label="Maximum time bins" id="st-bins">${[5,8,12].map(n=>`<option value="${n}">Up to ${n} bins</option>`).join('')}</select></div>
           <p>${ok.length===1?'1 finish':ok.length+' finishes'} · ${times.length-ok.length} DNF</p><div id="st-chart"></div></section>
-        <section class="sv-panel" data-panel="averages"><h2>Extended averages</h2>
+        <section class="sv-panel" data-panel="averages"><h2>${sim?'Rolling practice averages':'Extended averages'}</h2>
+          ${sim?'<p>These windows can span rounds. Only the separate rounds above count toward your target.</p>':''}
           <table><thead><tr><th>Window</th><th>Current</th><th>Best</th></tr></thead><tbody>${averages}</tbody></table></section>
         <section class="sv-panel" data-panel="museum"><div class="sv-flex"><h2>PB museum</h2>
           <select id="st-filter" aria-label="Record type"><option value="0">All records</option>
           ${[...new Set(records.map(r=>r.n))].sort((a,b)=>a-b).map(n=>`<option value="${n}">${label(n)}</option>`).join('')}</select></div>
-          <p>Session records, newest first · Select a record to review the final solve.</p><div id="st-records"></div></section>
+          <p>${sim?'Singles and rolling practice records':'Session records'}, newest first · Select a record to review the final solve.</p><div id="st-records"></div></section>
       </div>
       <section class="sv-panel" data-panel="recap"><div class="sv-flex"><h2>Monthly recap</h2>
         <select id="st-month" aria-label="Recap month">${[...months].sort(([a],[b])=>b-a).map(([key,ms])=>

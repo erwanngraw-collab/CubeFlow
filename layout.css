@@ -3,6 +3,37 @@
   flex-wrap: nowrap;
   gap: clamp(4px, 1vw, 16px);
 }
+.scramble-top button:disabled { opacity: .32; cursor: default }
+#quickSolve, .focus-timer #lastActions, [data-t="cancel-inspection"] { display: none }
+.focus-timer:not(.timing) #quickSolve:not(:empty),
+#timerApp[data-phase="inspection"] [data-t="cancel-inspection"] {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#quickSolve button, [data-t="cancel-inspection"] {
+  min-width: 66px;
+  min-height: 42px;
+  border: 1px solid #ffffff33;
+  background: #211d38de;
+  border-radius: 13px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#quickSolve button:disabled { opacity: .55; cursor: default }
+#quickSolve button:enabled:hover, [data-t="cancel-inspection"]:hover { background: #393052 }
+#quickSolve [aria-pressed="true"] { background: var(--lime); color: #120b21 }
+#quickSolve [data-t="delete"] { color: #ffb0b6 }
+#timerApp[data-phase="inspection"] [data-t="cancel-inspection"] {
+  position: absolute;
+  bottom: max(6dvh, env(safe-area-inset-bottom));
+  z-index: 6;
+}
+.sv-data, .sv-data tbody td, [data-t="row"] { touch-action: pan-y pinch-zoom }
+@media (pointer: coarse) {
+  .scramble-top button.square { width: 40px; height: 40px }
+}
 #fold-more {
   max-height: min(70dvh, 100dvh - 145px);
   min-width: 230px;
@@ -62,3 +93,92 @@
   #nav > button, #nav > .fold > button { font-size: 11px; }
 }
 
+
+/* Fullscreen session history */
+#focusStats { display: none }
+.focus-timer:not(.timing) #focusStats {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: clamp(14px, 1.6vw, 23px);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+#focusStats b { color: white; font-weight: 550; margin-left: 3px }
+#focusStats i { border-left: 1px solid #ffffff36; margin: 0 10px }
+#focusStats .faster { color: #90edc7 }
+#focusStats .slower { color: #ffb1ad }
+.focus-timer #timerApp #focusFive {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0 5px;
+  left: 1.6vw;
+  width: clamp(212px, 21vw, 320px);
+  max-width: none;
+  max-height: 76dvh;
+  font-size: clamp(11px, 1vw, 14px);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  flex-wrap: nowrap;
+  justify-content: start;
+  border-radius: 16px;
+}
+.focus-summary { display: flex; justify-content: space-between; padding: 0 10px 10px; gap: 6px; flex-wrap: wrap }
+.focus-columns, #timerApp #focusFive button {
+  display: grid;
+  grid-template-columns: .65fr 1.25fr 1fr 1fr;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding: 4px;
+  gap: 0;
+  text-align: center;
+  font-size: inherit;
+  border-radius: 0;
+}
+#timerApp #focusFive button :is(span,small) { display: block; font-size: inherit; margin: 0; color: var(--muted) }
+#timerApp #focusFive button small { min-width: 0; text-align: center }
+.focus-columns { color: var(--lime); background: #ffffff0b; font-weight: 600 }
+.focus-list { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; min-height: 0; line-height: 2 }
+#timerApp #focusFive button { border-top: 1px solid #ffffff10 }
+#timerApp #focusFive button:first-child { background: #c8b4ff15 }
+#timerApp #focusFive button:hover { background: #ffffff20 }
+.focus-timer:not(.timing) .time-stage { overflow-y: auto; justify-content: safe center }
+@media (min-width:761px), (orientation:landscape) {
+  .focus-timer .time-stage {
+    --sidebar-width: min(26vw, clamp(212px, 21vw, 320px));
+    --center-width: calc(94vw - 2 * var(--sidebar-width));
+  }
+  .focus-timer #timerApp #focusFive { width: var(--sidebar-width) }
+  .focus-timer .scramble-block { max-width: var(--center-width) }
+  .focus-timer #timerApp #readout[data-effect] {
+    --fit: calc(var(--center-width) / (.62 * var(--digit-count, 4)));
+  }
+}
+@media (max-width:760px) and (orientation:portrait) {
+  .focus-timer #timerApp #focusFive { width: 100%; max-height: 22dvh; margin-top: 10px; font-size: 12px; flex-shrink: 0 }
+  .focus-timer .time-stage { padding-block: 2dvh }
+  .focus-timer #touchZone { min-height: 135px; padding-block: 6px }
+  .focus-timer.timing #timerApp #focusFive { display:none }
+}
+@media (max-height:540px) {
+  .focus-timer:not(.timing) #timerHint { display:none }
+  .focus-timer #timerApp #readout[data-effect] { --base-size: 20vh }
+  .focus-timer #focusStats { margin: 4px 0; gap: 2px; font-size: 13px; display: flex; column-gap: 12px }
+  .focus-timer.timing #focusStats { display: none }
+  #quickSolve button { min-height: 32px; padding: 5px 12px }
+}
+.hold-field { flex: 1.4; min-width: 0; margin: 13px 0 }
+#modal .hold-field label { margin: 0 0 9px }
+.hold-stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #ffffff08 }
+.hold-stepper button { width: 40px; height: 40px; font-size: 21px; color: var(--lime); flex-shrink: 0 }
+.hold-stepper button:disabled { opacity: .3 }
+.hold-stepper button:enabled:hover { background: #ffffff15 }
+#modal #delay { margin: 0; padding: 0; text-align: center; height: 40px; background: transparent; border: 0; border-radius: 0; appearance: none; min-width: 0; font-variant-numeric: tabular-nums }
+#modal #delay option { background: var(--panel) }
+@media (max-width: 420px) {
+  #modal .opt-row:has(.hold-field) { gap: 9px; flex-wrap: wrap }
+  .hold-field { flex: 1 0 155px }
+  #modal .opt-row:has(.hold-field) > label { min-width: 90px }
+}

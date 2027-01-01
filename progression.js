@@ -45,7 +45,7 @@ const Progression = (() => {
     }
     for(const size of eventIds){
       for(const row of Solves.collection(size).attempts){
-        if(row.penalty<0||day(row.date)>today)continue;
+        if(row.practice||row.penalty<0||day(row.date)>today)continue;
         add(day(row.date),'solves');
         events.add(size);
       }

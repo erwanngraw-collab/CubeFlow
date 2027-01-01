@@ -20,10 +20,10 @@
 .cf-sky:is([data-design="Grid"], [data-design="Gradient"])::before {
   content: "";
   position: absolute;
-  inset: -5%;
+  inset: -8%;
   background: radial-gradient(ellipse at 15% 80%, #7044ff66, transparent 48%),
               radial-gradient(ellipse at 90% 35%, #247ae155, transparent 55%);
-  animation: cf-sky-drift 16s ease-in-out infinite alternate;
+
 }
 .cf-sky[data-design="Grid"]::before {
   --line: #c8b4ff36 1px, transparent 1px;
@@ -34,16 +34,102 @@
   mask-image: radial-gradient(ellipse, transparent 12%, black 85%);
 }
 .sky-preview .cf-sky[data-design="Grid"]::before { background-size: 36px 20.78px, 36px 20.78px, 18px 100% }
-@keyframes cf-sky-drift { from { transform: translate(-3%, -2%) } to { transform: translate(3%, 2%) } }
-@keyframes cf-sky-breathe { from { opacity: .48 } to { opacity: 1 } }
-@keyframes cf-sky-zoom { from { transform: scale(1) } to { transform: scale(1.18) } }
-.cf-sky[data-motion="Breathe"] canvas:nth-child(n),
-.cf-sky[data-motion="Breathe"]::before { animation: cf-sky-breathe 6s ease-in-out infinite alternate }
-.cf-sky[data-motion="Zoom"] canvas:nth-child(n),
-.cf-sky[data-motion="Zoom"]::before { animation: cf-sky-zoom 18s ease-in-out infinite alternate }
-body.timing #atmo::before { animation-play-state: paused }
-.cf-sky[data-motion="Still"] canvas:nth-child(n),
-.cf-sky[data-motion="Still"]::before { animation: none }
-@media (prefers-reduced-motion: reduce) {
-  .cf-sky canvas, .cf-sky::before { animation: none !important }
+.cf-sky[data-design="Aurora"] canvas:nth-child(n+2) { display: none }
+.cf-sky[data-design="Aurora"]::before,
+.cf-sky[data-design="Aurora"]::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(ellipse 58% 55% at 21% 6%, transparent 50%, #896cff2b 69%, #b58dff70 74%, transparent 85%),
+    radial-gradient(ellipse 54% 69% at 88% 103%, transparent 48%, #308aff66 69%, transparent 83%);
 }
+.cf-sky[data-design="Aurora"]::after {
+  background:
+    radial-gradient(ellipse 45% 75% at 99% 2%, transparent 38%, #56e5ff4d 65%, transparent 77%),
+    radial-gradient(ellipse 50% 45% at 16% 103%, #703cff80, transparent);
+}
+
+/* Each layer returns to its starting position without a visible cut. */
+.cf-sky { container-type: size; --cycle: 14s; --motion: sky-drift; }
+.cf-sky[data-speed="Slow"] { --cycle: 26s }
+.cf-sky[data-speed="Fast"] { --cycle: 7s }
+.cf-sky[data-motion="Orbit"] { --motion: sky-orbit }
+.cf-sky[data-motion="Wave"] { --motion: sky-wave }
+.cf-sky[data-motion="Breathe"] { --motion: sky-breathe }
+.cf-sky[data-motion="Zoom"] { --motion: sky-zoom }
+.cf-sky[data-motion="Still"] { --motion: none }
+.cf-sky canvas, .cf-sky::before, .cf-sky::after {
+  animation: var(--motion) var(--cycle) ease-in-out infinite;
+}
+.cf-sky canvas:nth-child(2), .cf-sky::after {
+  animation-direction: reverse;
+  animation-delay: calc(var(--cycle) * -.32);
+  animation-duration: calc(var(--cycle) * 1.3);
+}
+.cf-sky canvas:nth-child(3) { animation-delay: calc(var(--cycle) * -.64) }
+.cf-sky[data-motion="Orbit"] canvas,
+.cf-sky[data-motion="Orbit"]::before,
+.cf-sky[data-motion="Orbit"]::after { animation-timing-function: linear }
+@keyframes sky-drift {
+  0%,100% { transform: translate(-4%, -2.5%) }
+  50% { transform: translate(4%, 2.5%) }
+}
+@keyframes sky-orbit {
+  from { transform: rotate(0turn) translateX(4cqmin) rotate(0turn) }
+  to { transform: rotate(1turn) translateX(4cqmin) rotate(-1turn) }
+}
+@keyframes sky-wave {
+  0%,100% { transform: scale(1.06) translateY(-4%) skewY(-2deg) }
+  50% { transform: scale(1.06) translateY(4%) skewY(2deg) }
+}
+@keyframes sky-breathe {
+  0%,100% { opacity: .27 }
+  50% { opacity: .8 }
+}
+@keyframes sky-zoom {
+  0%,100% { transform: scale(1) }
+  50% { transform: scale(1.2) }
+}
+body.timing #atmo canvas, body.timing #atmo::before, body.timing #atmo::after { animation-play-state: paused }
+@media (prefers-reduced-motion: reduce) {
+  .cf-sky canvas, .cf-sky::before, .cf-sky::after { animation: none !important }
+}
+
+#modal .sky-settings .opt-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 12px }
+#modal .sky-settings select:disabled { opacity: .55 }
+#modal .sky-theme label { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; color: white; font-weight: 600; cursor: pointer }
+.sky-theme small { color: var(--muted); font-size: 12px }
+.sky-theme input { margin: 0; width: 18px; height: 18px; accent-color: white }
+
+/* Apply grayscale only to branches outside cube illustrations. */
+html.monochrome {
+  --bg: #000;
+  --panel: #101010;
+  --line: #383838;
+  --lime: #fff;
+  --muted: #bbb;
+  accent-color: white;
+}
+.monochrome :is(body,body *):has(:is([data-cube-art],#net,.net-large,#tr-net,.art img))
+  > :not([data-cube-art],#net,.net-large,#tr-net,.art img,script,style):not(:has(:is([data-cube-art],#net,.net-large,#tr-net,.art img))),
+.monochrome body > :not(script,style):not(:has(:is([data-cube-art],#net,.net-large,#tr-net,.art img))) {
+  filter: grayscale(1);
+}
+.monochrome :is(.card,.box,.tr-panel,.of-choice):has([data-cube-art]) {
+  background: #111;
+  border-color: #333;
+}
+.monochrome dialog::backdrop { filter: grayscale(1) }
+.monochrome #tr-stage, .monochrome .hero {
+  background: radial-gradient(ellipse at 70% 30%, #262626, #101010);
+  border-color: #333;
+}
+.monochrome #atmo, .monochrome .sky-preview .cf-sky { filter:grayscale(1) !important }
+.monochrome .cf-sky { background: radial-gradient(ellipse at 50% 35%, #000 25%, #101010) }
+.monochrome header .wrap.bar, .monochrome .time-tools, .monochrome .time-cards section,
+.monochrome .tray, .monochrome #modal { background: #101010ed; border-color: #ffffff30 }
+.monochrome #nav > button.active, .monochrome #nav .current > [data-fold],
+.monochrome .primary { color: #050505; background: #fff; box-shadow: none }
+.monochrome select, .monochrome #modal .sky-settings select { background: #171717; color: white; border-color: #444 }
+

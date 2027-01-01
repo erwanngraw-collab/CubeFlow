@@ -10,6 +10,10 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
   const get = size => db[size].groups.find(g=>g.id===db[size].current);
   const name = size => get(size).name;
   const rows = size => get(size).rows.map(r=>({...r}));
+  function session(size,group=get(size)){
+    const {id,name,kind='standard',target=0,pinned=false}=group;
+    return {size,id,name,kind,target,pinned,count:group.rows.length,current:group===get(size)};
+  }
   function findAttempt(size,id){
     for(const group of db[size]?.groups ?? []){
       const row=group.rows.find(r=>r.id===id);
@@ -53,7 +57,11 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
       out[size]={current,active,cubes:collection,groups:groups.map(g=>{
         const label=text(g.name,48).trim();
         if(!label)throw Error('Missing session name.');
-        return {id:unique(g.id),name:label,rows:g.rows.map(r=>{
+        const kind=g.kind??'standard';
+        if(!['standard','multi','play','sim'].includes(kind)||
+          (kind==='multi'&&![3,'333oh'].includes(size))||
+          (kind==='sim'&&(!Number.isInteger(g.target)||g.target<10||g.target>86400000)))throw Error('Invalid session settings.');
+        return {id:unique(g.id),name:label,kind,target:kind==='sim'?g.target:0,pinned:g.pinned===true,rows:g.rows.map(r=>{
           unique(r.id);
           if(r.cube&&!ids.has(r.cube))throw Error('Missing cube.');
           return row(r);
@@ -239,6 +247,35 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     if(g.rows.length)removeSolve(size,g,g.rows.at(-1));
     else toast('No solves in this session');
   }
+  function deleteById(size,id){
+    const g=get(size), target=g.rows.find(r=>r.id===id);
+    if(target)removeSolve(size,g,target);
+  }
+  function swipedLeft(start,event){
+    const distance=start.x-event.clientX;
+    return distance>=65 && distance>2*Math.abs(start.y-event.clientY);
+  }
+  let swipe;
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||!e.isPrimary)return;
+    const row=e.target.closest('[data-t="row"],.sv-data tbody tr');
+    swipe=null;
+    if(!row||document.body.classList.contains('timing'))return;
+    const id=row.dataset.solve||row.querySelector('[data-sv=edit]')?.dataset.id;
+    if(id)swipe={id,row,size:timerEvent,pointer:e.pointerId,x:e.clientX,y:e.clientY};
+  });
+  document.addEventListener('pointercancel',e=>{
+    if(swipe?.pointer===e.pointerId)swipe=null;
+  });
+  document.addEventListener('pointerup',e=>{
+    if(swipe?.pointer!==e.pointerId)return;
+    const start=swipe;
+    swipe=null;
+    if(start.row.isConnected && swipedLeft(start,e) && !document.body.classList.contains('timing')){
+      e.preventDefault();
+      deleteById(start.size,start.id);
+    }
+  });
   function removeSolve(size,g,target){
       const id=target.id;
       const index=g.rows.indexOf(target);
@@ -254,31 +291,45 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
         undo.close();
       };
   }
-  function sessions(size){
-    const current=get(size);
-    const d=dialog(size+'×'+size+' sessions',`
-      <label>Current session<select name="session">${db[size].groups.map(g=>`<option value="${g.id}" ${g===current?'selected':''}>${clean(g.name)} (${g.rows.length})</option>`).join('')}</select></label>
-      <form class="sv-row"><label>Rename current<input name="rename" value="${clean(current.name)}" maxlength="48" required></label><button class="sv-btn">Rename</button></form>
-      <form class="sv-row"><label>New session<input name="create" maxlength="48" required placeholder="Session ${db[size].groups.length+1}"></label><button class="sv-btn sv-yes">Create</button></form>
-      <p>Sessions keep separate solve histories and averages for each puzzle.</p>`);
-    d.querySelector('select').onchange=e=>{
-      if(db[size].groups.some(a=>a.id===e.target.value)){db[size].current=e.target.value;save(size)}
-      d.close();
-    };
-    d.querySelectorAll('form').forEach((f,i)=>f.onsubmit=e=>{
-      e.preventDefault();
-      const label=f.querySelector('input').value.trim();
-      const err=d.querySelector('[role=alert]');
-      if(!label){err.textContent='Enter a session name.';return}
-      if(db[size].groups.some(a=>(i||a!==current)&&a.name.toLowerCase()===label.toLowerCase())){
-        err.textContent='That name is already in use.';return;
+  function entries(size){
+    return [size,...eventIds.filter(n=>n!==size)].flatMap(n=>db[n].groups
+      .filter(g=>n===size||g.rows.length||g.id!=='default'||g.pinned||g.name!=='Session 1')
+      .map(g=>session(n,g)));
+  }
+  function activate(entry){
+    const {size,id}=entry;
+    if(!db[size]?.groups.some(g=>g.id===id))return 'Session no longer available.';
+    if(Competition.inProgress()&&(size!==timerEvent||get(size).id!==id))
+      return 'Pause the competition before switching sessions.';
+    if(size!==timerEvent)Battle.stop();
+    db[size].current=id;
+    timerEvent=size;
+    try{localStorage.setItem('cubeflowEvent',size)}catch{}
+    save(size);
+    navigate(page==='competition'?'timer':page,page==='statistics'?statsPanel:'');
+  }
+  function sessions(size,startComp=false){
+    if(Competition.inProgress()){
+      toast('Pause the competition before managing sessions.');
+      return;
+    }
+    SessionUI.open({size,startComp,entries:entries(size),select:activate,backup,
+      save({size:n,id,name,kind,pinned,target}){
+        const groups=db[n].groups;
+        if(groups.some(g=>g.id!==id&&g.name.toLowerCase()===name.toLowerCase()))
+          return 'That name is already in use for this event.';
+        if(id){
+          const g=groups.find(g=>g.id===id);
+          if(!g)return 'Session no longer available.';
+          Object.assign(g,{name,pinned,target});
+          save(n);
+          if(page==='competition')Competition.show('sim');
+          return;
+        }
+        const g={id:uid(),name,kind,pinned,target,rows:[]};
+        groups.push(g);
+        return activate({size:n,id:g.id});
       }
-      if(current!==get(size)){d.close();return}
-      if(i){
-        const g={id:uid(),name:label,rows:[]};
-        db[size].groups.push(g);db[size].current=g.id;
-      }else current.name=label;
-      d.close();save(size);
     });
   }
   function download(file,type,body){
@@ -344,32 +395,34 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
   }
   const targets=Object.fromEntries(eventIds.map(id=>[id,id===2?5:10]));
   function history(size,offset=0){
-    const count=eventInfo(size).count;
+    const sim=get(size).kind==='sim';
+    const count=sim?5:eventInfo(size).count;
     const list=get(size).rows,n=list.length,times=list.map(score);
     const ok=times.filter(Number.isFinite),mean=ok.length?duration(ok.reduce((a,b)=>a+b,0)/ok.length):'—';
     const block=(label,value,sub)=>`<div class="sv-stat"><small>${label}</small><strong>${value}</strong><small>${sub}</small></div>`;
     const summary=block('Attempts',n,(n-ok.length)+' DNF')+block('Best single',ok.length?duration(ok.reduce((a,b)=>Math.min(a,b))):'—','Mean '+mean)+
-      [count,12,100].map(k=>block('Current '+(k===3?'Mo':'Ao')+k,avg(list,k),'Best '+best(times,k))).join('');
+      (sim?[]:[count,12,100]).map(k=>block('Current '+(k===3?'Mo':'Ao')+k,avg(list,k),'Best '+best(times,k))).join('');
     const pageSize=20;
     offset=Math.max(0,Math.min(offset,Math.floor((n-1)/pageSize)*pageSize));
     const body=list.slice(Math.max(0,n-offset-pageSize),n-offset).reverse().map((r,i)=>`
       <tr><td>${n-offset-i}</td><td>${clean(dateLabel(r.date))}</td>
       <td><button data-sv="edit" data-id="${r.id}" class="${r.penalty<0?'sv-dnf':''}" title="Edit solve ${n-offset-i}">${format(r)}</button></td>
-      <td class="sv-medium">${avg(list.slice(Math.max(0,n-offset-i-count),n-offset-i),count)}</td>
+      <td class="sv-medium">${sim&&(n-offset-i)%5 ? "—" : avg(list.slice(Math.max(0,n-offset-i-count),n-offset-i),count)}</td>
       <td class="sv-wide">${clean(r.source)}</td>
       <td class="sv-wide sv-preview">${clean(r.scramble)}${r.comment?'<br><small>'+clean(r.comment)+'</small>':''}</td></tr>`).join('');
     const host=document.getElementById('main')||document.querySelector('main');
     host.innerHTML=`<section id="sv-history" class="sv" data-size="${size}" data-offset="${offset}">
       <div class="sv-flex"><h1>Solve history</h1><div class="sv-controls"><button class="sv-btn" data-act="page:statistics">Statistics</button>${button('sessions','Manage sessions','sv-yes')}</div></div>
       <div class="sv-sub"><strong class="sv-lime">${eventInfo(size).name}</strong> &nbsp; / &nbsp; ${clean(name(size))}</div>
-      <div class="sv-stats">${summary}</div>
-      <section class="sv-panel sv-flex sv-target">
+      <div class="sv-stats" ${sim?'style="grid-template-columns:1fr 1fr"':''}>${summary}</div>
+      ${Rounds.html(size)}
+      <section class="sv-panel sv-flex sv-target" ${sim?'style="display:none"':''}>
         <label>Sub-<select aria-label="Target seconds">${[3,5,8,10,12,15,20,25,30,45,60,90,120].map(t=>`<option ${targets[size]===t?'selected':''}>${t}</option>`).join('')}</select> seconds</label>
         <output></output>
       </section>${graph(list)}
       <section class="sv-panel"><div class="sv-flex"><h2>Session solves</h2>${n?button('csv','Export CSV'):''}</div>
       ${n?`<p>Select a time to review the scramble, add a penalty or edit a comment.</p>
-      <table class="sv-data"><thead><tr><th style="width:10%">#</th><th>Date</th><th>Time</th><th class="sv-medium">${eventAverage(size)}</th><th class="sv-wide">Input</th><th class="sv-wide" style="width:35%">Scramble</th></tr></thead><tbody>${body}</tbody></table>
+      <table class="sv-data"><thead><tr><th style="width:10%">#</th><th>Date</th><th>Time</th><th class="sv-medium">${sim?"Round Ao5":eventAverage(size)}</th><th class="sv-wide">Input</th><th class="sv-wide" style="width:35%">Scramble</th></tr></thead><tbody>${body}</tbody></table>
       <div class="sv-flex sv-pager"><small>${offset+1}–${Math.min(n,offset+pageSize)} of ${n}</small><div class="sv-controls">${offset?button('prev','Newer'):''}${offset+pageSize<n?button('next','Older'):''}</div></div>`:
       '<p class="sv-empty">No solves in this session yet. Finish a solve in the timer to see it here.</p>'}</section>
       <div class="sv-flex sv-sub"><p>Backups include solve sessions for all events.</p><div class="sv-controls">${button('backup','Back up JSON')}${button('import','Restore JSON')}<input type="file" hidden accept="application/json,.json" aria-label="Choose backup"></div></div>
@@ -405,7 +458,7 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
   }
   function collection(size){
     const {active,cubes,groups}=db[size];
-    return {active,cubes:cubes.map(c=>({...c})),attempts:groups.flatMap(g=>g.rows.map(({ms,penalty,date,cube})=>({ms,penalty,date,cube})))};
+    return {active,cubes:cubes.map(c=>({...c})),attempts:groups.flatMap(g=>g.rows.map(({ms,penalty,date,cube})=>({ms,penalty,date,cube,practice:g.kind==='play'})))};
   }
   function changeCube(size,action,id,label){
     const data=db[size],cube=data.cubes.find(c=>c.id===id);
@@ -423,5 +476,5 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     }
     save(size);
   }
-  window.Solves={collection,changeCube,clean,dialog,duration,best,score,deleteLatest,togglePenalty,rows,findAttempt,add,edit,sessions,name,history,format,avg};
+  window.Solves={session,entries,activate,collection,changeCube,clean,dialog,duration,best,score,deleteLatest,deleteById,swipedLeft,togglePenalty,rows,findAttempt,add,edit,sessions,name,history,format,avg};
 })();

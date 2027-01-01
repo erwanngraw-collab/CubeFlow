@@ -10,28 +10,34 @@
       radial-gradient(ellipse 64% 60% at 7% -6%,#31245e99,transparent),
       radial-gradient(ellipse 62% 52% at 75% 107%,#31148188,transparent),
       linear-gradient(155deg,#101027,#090b20 58%,#0f0d23)}
-    .cf-sky canvas{filter:opacity(.55);position:absolute;pointer-events:none;display:block;inset:-4%;width:108%;height:108%;max-width:none;animation:cf-float 23s ease-in-out infinite alternate}
-    .cf-sky canvas:nth-child(2){animation:cf-tide 18s ease-in-out infinite alternate}
-    .cf-sky canvas:nth-child(3){animation:cf-tide 26s ease-in-out -12s infinite alternate-reverse}
-    @keyframes cf-float{from{transform:translate(-.7%,1%);opacity:.88}to{transform:translate(.8%,-1%);opacity:1}}
-    @keyframes cf-tide{from{transform:translate(-1%,-1.4%) rotate(-.7deg);opacity:.98}to{transform:translate(1%,1.7%) rotate(.8deg);opacity:.83}}
-    body.timing #atmo canvas{animation-play-state:paused}
+    .cf-sky canvas{position:absolute;pointer-events:none;display:block;inset:-7%;width:114%;height:114%;max-width:none;opacity:.55}
   `;
   document.head.append(styles);
   const key = 'cubeflow.sky.v1';
   const colors = { Lavender: 0, Ocean: -48, Mint: -99, Rose: 76, Amber: 146, Slate: null };
-  const designs = ['Ribbons', 'Stars', 'Grid', 'Gradient'];
-  const motions = ['Drift', 'Breathe', 'Zoom', 'Still'];
+  const designs = ['Ribbons', 'Stars', 'Grid', 'Gradient', 'Aurora'];
+  const motions = ['Drift', 'Orbit', 'Wave', 'Breathe', 'Zoom', 'Still'];
+  const speeds = ['Slow', 'Normal', 'Fast'];
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+  const theme = mono => document.documentElement.classList.toggle('monochrome', !!mono);
+  theme(saved.monochrome);
   function paint(el, prefs) {
     const hue = colors[prefs.color];
     el.classList.add('cf-sky');
     el.style.filter = hue === null ? 'grayscale(1)' : hue ? 'hue-rotate(' + hue + 'deg)' : '';
-    el.dataset.design = prefs.design;
-    el.dataset.motion = prefs.motion;
+    el.dataset.design = prefs.design || 'Ribbons';
+    el.dataset.motion = prefs.motion || 'Drift';
+    el.dataset.speed = prefs.speed || 'Normal';
   }
   function settings(host) {
+    const appearance = document.createElement('div');
+    appearance.className = 'sky-theme';
+    appearance.innerHTML = '<label><input id="sky-mono" type="checkbox">Black &amp; white dark mode</label><small>Cube stickers keep their original colors.</small>';
+    host.prepend(appearance);
+    const mono = appearance.querySelector('input');
+    mono.checked = !!saved.monochrome;
+    host.closest('dialog').addEventListener('close', () => theme(saved.monochrome), {once:true});
     const panel = document.createElement('div');
     panel.className = 'sky-settings';
     panel.innerHTML = '<div class="sky-preview"><div></div><span>12.34</span></div><div class="opt-row"></div>';
@@ -46,25 +52,35 @@
       preview.append(copy);
     }
     preview.setAttribute('aria-hidden', 'true');
-    const prefs = {};
-    for (const [name, choices] of Object.entries({ Color: Object.keys(colors), Design: designs, Motion: motions })) {
+    const prefs = {}, fields = {};
+    function refresh() {
+      fields.color.disabled = mono.checked;
+      fields.speed.disabled = prefs.motion === 'Still';
+      theme(mono.checked);
+      paint(preview, prefs);
+    }
+    for (const [name, choices] of Object.entries({ Color: Object.keys(colors), Design: designs, Motion: motions, Speed: speeds })) {
       const id = name.toLowerCase();
       const label = document.createElement('label');
       const select = document.createElement('select');
-      for (const choice of choices) select.add(new Option(choice, choice, false, saved[id] === choice));
+      const initial = saved[id] ?? (id === 'speed' ? 'Normal' : choices[0]);
+      for (const choice of choices) select.add(new Option(choice, choice, false, initial === choice));
+      fields[id] = select;
       prefs[id] = select.value;
       select.name = id;
-      select.onchange = () => { prefs[id] = select.value; paint(preview, prefs); };
+      select.onchange = () => { prefs[id] = select.value; refresh(); };
       label.append(name, select);
       panel.querySelector('.opt-row').append(label);
     }
-    paint(preview, prefs);
+    mono.onchange = refresh;
+    refresh();
   }
   function save() {
     const fields = document.querySelectorAll('#wall-settings .sky-settings select');
     if (!fields.length) return;
     saved = Object.fromEntries(Array.from(fields, field => [field.name, field.value]));
-    try { localStorage.setItem(key, JSON.stringify(saved)); } catch {}
+    saved.monochrome = document.getElementById('sky-mono').checked;
+    try { localStorage.setItem(key, JSON.stringify(saved)); } catch { toast('Appearance settings will last for this visit only.'); }
     const el = document.getElementById('atmo');
     if (el) paint(el, saved);
   }

@@ -1939,7 +1939,10 @@ kbd {
   padding: 5px;
   gap: 0;
   border-radius: 18px;
-  z-index: 4;
+  z-index: 6;
+}
+.focus-timer .time-stage:has([data-fold="tools"][aria-expanded="true"]) #quickSolve {
+  visibility: hidden;
 }
 .time-tools button.square {
   padding: 0;

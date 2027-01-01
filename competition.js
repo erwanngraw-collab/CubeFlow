@@ -120,7 +120,23 @@ const Competition = (() => {
       ghost:'Race your fastest or most recent finish from the current session. The race bar tracks your time against the ghost.',
     };
     const host=$('#battle-page');
-    host.innerHTML=`<h1>${title(mode)}</h1>
+    if(mode==='sim'){
+      const sims=Solves.entries(size).filter(g=>g.kind==='sim').sort((a,b)=>Number(b.pinned)-Number(a.pinned));
+      host.innerHTML=`<div class="sim-head"><div><h1>Comp Sim</h1>
+        <p>Five attempts per round. Set a target and track each average separately.</p></div>
+        <button class="primary" id="new-sim">+ New Comp Sim</button></div>
+        ${sims.length?`<h2 class="sim-title">Your sessions</h2><div class="sim-sessions">${sims.map((g,i)=>
+          `<button data-sim="${i}"><span><b>${Solves.clean(g.name)}</b>
+          <small>${eventInfo(g.size).short} · Target ≤ ${duration(g.target)} · ${Math.floor(g.count/5)} rounds complete</small></span>
+          <strong>Attempt ${g.count%5+1}/5 ${icon('right')}</strong></button>`).join('')}</div>`:''}
+        <details class="sim-quick" ${pending||done?'open':''}><summary>Quick simulation · ${info.short}${pending?' · In progress':''}</summary></details>`;
+      host.querySelector('#new-sim').onclick=()=>Solves.sessions(size,true);
+      host.querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>Solves.activate(sims[b.dataset.sim]));
+    }
+    const content=mode==='sim'?host.querySelector('.sim-quick'):host;
+    if(content===host)host.replaceChildren();
+    content.insertAdjacentHTML('beforeend',`
+      ${mode==='sim'?'':`<h1>${title(mode)}</h1>`}
       <p>${mode==='relay'?'2×2 → 3×3 → 4×4':info.name}${r.period?' · '+(mode==='weekly'?'Week of ':'')+r.period:''}</p>
       <section><h2>${done?'Complete':pending?'In progress':'Ready to compete'}</h2><p>${description[mode]}</p>
       ${mode==='ranked'?`<div class="battle-bots">${bots.map((bot,i)=>`<button data-profile="${i}" aria-pressed="${i===r.profile}" ${pending?'disabled':''}>${bot.name}<b>${bot.style}</b></button>`).join('')}</div>
@@ -133,7 +149,7 @@ const Competition = (() => {
       ${summary(r)}
       ${rows.length?`<table><thead><tr><th>Event</th><th>You</th>${mode==='ranked'?'<th>'+bots[r.profile].name+'</th><th>Points</th>':mode==='ghost'?'<th>Ghost</th>':''}</tr></thead><tbody>
         ${rows.map(row=>`<tr><td>${eventInfo(row.size).short}</td><td>${format(row)}</td>${mode==='ranked'?`<td>${duration(row.bot)}</td><td>${delta(row)}</td>`:mode==='ghost'?'<td>'+duration(r.target)+'</td>':''}</tr>`).join('')}</tbody></table>`:''}
-      <p>Results are saved locally. Each attempt also appears in Solve history.</p></section>`;
+      <p>Results are saved locally. Each attempt also appears in Solve history.</p></section>`);
     let profile=r.profile;
     function choose(attr,button){
       host.querySelectorAll('[data-'+attr+']').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
@@ -231,5 +247,6 @@ const Competition = (() => {
       }
     }
   });
-  return {modes,bots,botTime,show,badge,fixed,inspection,race,canRecord,finish,pause};
+  return {modes,bots,botTime,show,badge,fixed,inspection,race,canRecord,finish,pause,inProgress:()=>!!active};
 })();
+

@@ -22,11 +22,33 @@ const Timer = (() => {
     lastWire = 0,
     warning = 0,
     wake;
+  const sessionKey = () => timerEvent + '/' + Solves.session(timerEvent).id;
+  const simulation = () => !Competition.inProgress() && Solves.session(timerEvent).kind === 'sim';
+  const multiphase = () => !Competition.inProgress() && Solves.session(timerEvent).kind === 'multi' && [3,'333oh'].includes(timerEvent);
   const cache = {};
+  const trails = new Map();
+  function trail() {
+    const key = sessionKey();
+    if (!trails.has(key)) {
+      const items = Solves.rows(timerEvent).slice(-50).map(row => row.scramble).filter(Boolean);
+      trails.set(key, { items, index: items.length - 1 });
+    }
+    return trails.get(key);
+  }
+  function browse(step) {
+    if (Competition.inProgress()) return;
+    const list = trail();
+    const next = list.index + step;
+    if (next < 0) return;
+    if (next >= list.items.length) return fresh();
+    ticket++;
+    list.index = next;
+    showScramble(list.items[next]);
+  }
   const busy = () => stage !== 'idle';
-  const wire = () => db.timerInput === 'wired';
+  const wire = () => !multiphase() && db.timerInput === 'wired';
   const canSplit = () => !wire() && [3,'333oh'].includes(timerEvent);
-  const splitting = () => canSplit() && db.cfop;
+  const splitting = () => canSplit() && (multiphase() || db.cfop);
   let splits = [];
   function showSplits(parts = []) {
     const strip = $('#cfop');
@@ -79,7 +101,7 @@ const Timer = (() => {
     h.textContent = v;
     if (v.includes('space')) h.innerHTML = v.replace('space', '<kbd>Space</kbd>');
   }
-  const useInspection = () => (db.inspect || Competition.inspection()) && !eventInfo(timerEvent).blind;
+  const useInspection = () => (db.inspect || Competition.inspection() || simulation()) && !eventInfo(timerEvent).blind;
   function message() {
     if (!scramble) return 'Preparing scramble…';
     if (wire())
@@ -122,26 +144,39 @@ const Timer = (() => {
   }
   function showScramble(value) {
     scramble = value;
-    cache[timerEvent] = Competition.fixed() ? '' : value;
+    if (!Competition.inProgress()) cache[sessionKey()] = value;
     $('#notation').textContent = value;
     animate($('#notation'));
     animate($('#net'));
     $('#net').innerHTML = net(value);
+    $('[data-t="previous"]').disabled = Competition.inProgress() || trail().index < 1;
+    $('[data-t="skip"]').disabled = Competition.inProgress();
     hint(message());
   }
   async function fresh() {
     const id = ++ticket;
-    cache[timerEvent] = '';
+    const list = Competition.inProgress() ? null : trail();
+    $('[data-t="previous"]').disabled = true;
+    $('[data-t="skip"]').disabled = true;
+    if (list) cache[sessionKey()] = '';
     scramble = '';
     $('#notation').textContent = 'Preparing scramble…';
     $('#net').replaceChildren();
     hint(message());
     try {
       const seq = Competition.fixed() || await eventScramble(timerEvent);
-      if (id === ticket && shown()) showScramble(seq);
+      if (id === ticket && shown()) {
+        if (list) {
+          list.items.splice(list.index + 1, Infinity, seq);
+          if (list.items.length > 100) list.items.shift();
+          list.index = list.items.length - 1;
+        }
+        showScramble(seq);
+      }
     } catch {
       if (id === ticket && shown()) {
         $('#notation').textContent = 'Scramble unavailable';
+        $('[data-t="skip"]').disabled = Competition.inProgress();
         hint('Use the next button to retry');
       }
     }
@@ -172,8 +207,8 @@ const Timer = (() => {
     const tools = fold(
       'tools',
       icon('filter') + 'Tools',
-      `<button data-t="inspect" ${info.blind || Competition.inspection() ? 'disabled' : ''} aria-pressed="${!!useInspection()}">${icon('timer')} Inspection <i></i></button>
-      ${canSplit() ? `<button data-t="cfop" aria-pressed="${!!db.cfop}">${icon('layers')}CFOP splits <i></i></button>` : ''}
+      `<button data-t="inspect" ${info.blind || Competition.inspection() || simulation() ? 'disabled' : ''} aria-pressed="${!!useInspection()}">${icon('timer')} Inspection <i></i></button>
+      ${canSplit() ? `<button data-t="cfop" ${multiphase() ? 'disabled' : ''} aria-pressed="${!!splitting()}">${icon('layers')}CFOP splits <i></i></button>` : ''}
       <button data-t="manual">${icon('enter')}Manual entry</button><button data-act="settings">${icon('settings')}Timer settings</button>`,
       'up',
     );
@@ -181,22 +216,25 @@ const Timer = (() => {
       <div id="atmo"></div><div id="wallpaper"></div>
       <div class="time-stage">
         <section class="scramble-block">
-          <div class="scramble-top">${icon('shuffle')} Scramble <span></span>${control('copy', 'Copy scramble')}${control('skip', 'New scramble', 'refresh')}</div>
+          <div class="scramble-top">${control('previous', 'Previous scramble', 'left')} Scramble ${control('skip', 'Next scramble', 'right')}<span></span>${control('copy', 'Copy scramble')}</div>
           <div id="notation"></div>
+          <div id="sessionRound" role="status"></div>
         </section>
         <div class="clock-area">
           <div id="touchZone" tabindex="0" role="button" aria-label="Hold and release to start the timer. Press again to stop.">
-            <div id="readout"></div><div id="timerHint"></div>
+            <div id="readout"></div><div id="focusStats"></div><div id="timerHint"></div>
             <div id="cfop" hidden></div>
           </div>
           <div class="timer-results" id="lastActions"></div>
+          <div class="timer-results" id="quickSolve" role="group" aria-label="Last solve"></div>
+          <button data-t="cancel-inspection">Cancel inspection</button>
         </div>
         <div class="time-tools">
           <button data-t="sessions">${icon('layers')}<span id="sessionName"></span>${icon('down')}</button>
           ${tools}
           ${control('expand', 'Fullscreen')}
         </div>
-        <aside id="focusFive" aria-label="Last five solves"></aside>
+        <aside id="focusFive" aria-label="Session solves"></aside>
       </div>
       ${wire() ? '<div id="wirebar"><button class="primary" data-t="wire">Connect Stackmat</button><span role="status" id="wirestate">Wired audio · reset the timer after connecting</span></div>' : ''}
       <div class="time-cards">
@@ -219,25 +257,76 @@ const Timer = (() => {
     window.Atmosphere?.mount($('#atmo'));
     Wallpaper.apply($('#wallpaper'));
     const zone = $('#touchZone');
+    let swipe;
     zone.onpointerdown = (e) => {
       if (e.foldDismissed) return;
       if (e.button !== 0 || !e.isPrimary) return;
       e.preventDefault();
+      swipe = e.pointerType === 'touch' && !busy() && !Competition.inProgress()
+        ? { x: e.clientX, y: e.clientY, id: zone.dataset.solve } : null;
       zone.setPointerCapture(e.pointerId);
       press(e, e.pointerId);
     };
-    zone.onpointerup = (e) => release(e, e.pointerId);
+    zone.onpointerup = (e) => {
+      if (!e.isPrimary) return;
+      if (swipe?.id && Solves.swipedLeft(swipe, e) && stage !== 'running') {
+        cancel();
+        Solves.deleteById(timerEvent, swipe.id);
+      } else release(e, e.pointerId);
+      swipe = null;
+    };
     zone.onpointercancel = (e) => {
+      if (e.isPrimary) swipe = null;
       if (held === e.pointerId) cancel();
     };
     zone.oncontextmenu = (e) => e.preventDefault();
     $('#timerApp').onclick = click;
     TimerLook.mount();
-    TimerRecords.mount();
+    if (!simulation()) TimerRecords.mount();
     update();
     if (Competition.fixed()) showScramble(Competition.fixed());
-    else if (cache[timerEvent]) showScramble(cache[timerEvent]);
+    else if (!Competition.inProgress() && cache[sessionKey()]) showScramble(cache[sessionKey()]);
     else fresh();
+  }
+  function roundStats(list) {
+    const completed = Math.floor(list.length / 5);
+    const end = completed * 5;
+    const last = completed ? Solves.avg(list.slice(end-5, end), 5) : '—';
+    const target = Solves.duration(Solves.session(timerEvent).target);
+    return { completed, attempt:list.length%5+1, last, target };
+  }
+  function fullscreenStats(list) {
+    const sim = simulation();
+    const scores = list.map(Solves.score);
+    const finishes = scores.filter(Number.isFinite);
+    const mean = finishes.length ? Solves.duration(finishes.reduce((a,b)=>a+b,0)/finishes.length) : '—';
+    const change = scores.at(-1) - scores.at(-2);
+    const delta = !Number.isFinite(change) ? '' : change === 0 ? '= 0.00' :
+      (change < 0 ? '−' : '+') + Solves.duration(Math.abs(change));
+    $('#focusStats').innerHTML =
+      (delta ? `<strong class="${change < 0 ? 'faster' : change > 0 ? 'slower' : ''}" aria-label="Change from previous solve">${delta}</strong>` : '') +
+      (sim ? '' : `<div>Ao5 <b>${Solves.avg(list,5)}</b> <i></i> Ao12 <b>${Solves.avg(list,12)}</b></div>`);
+    const panel = $('#focusFive');
+    panel.innerHTML = `<div class="focus-summary"><b>${finishes.length} / ${list.length} solved</b>Mean ${mean}</div>
+      <div class="focus-columns"><span>#</span><span>Time</span><span>Ao5</span><span>${sim ? 'Round' : 'Ao12'}</span></div>
+      <div class="focus-list">${list.length ? '' : 'No solves yet'}</div>`;
+    const rows = panel.querySelector('.focus-list');
+    let end = list.length;
+    function appendRows() {
+      const start = Math.max(0, end - 40);
+      let html = '';
+      for (; end > start; end--) {
+        const r = list[end-1];
+        const windowRows = list.slice(Math.max(0,end-12),end);
+        html += `<button data-t="row" data-solve="${r.id}" data-index="${list.length-end}">
+          <small>${end}</small><b>${Solves.format(r)}</b><span>${sim && end%5 ? '—' : Solves.avg(windowRows,5)}</span><span>${sim ? Math.ceil(end/5) : Solves.avg(windowRows,12)}</span></button>`;
+      }
+      rows.insertAdjacentHTML('beforeend', html);
+    }
+    appendRows();
+    rows.onscroll = () => {
+      if (end && rows.scrollTop + rows.clientHeight >= rows.scrollHeight - 60) appendRows();
+    };
   }
   function update() {
     if (!shown()) return;
@@ -252,22 +341,34 @@ const Timer = (() => {
           .reverse()
           .map(
             (r, i) =>
-              `<button data-t="row" data-index="${i}"><small>#${list.length - i}</small><b>${Solves.format(r)}</b><span>${new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>${icon('right')}</button>`,
+              `<button data-t="row" data-solve="${r.id}" data-index="${i}"><small>#${list.length - i}</small><b>${Solves.format(r)}</b><span>${new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>${icon('right')}</button>`,
           )
           .join('')
       : `<div class="no-times">${icon('timer')}<strong>No solves yet</strong><span>Start the timer to log your first solve.</span></div>`;
-    $('#focusFive').innerHTML =
-      `<div class="time-head">Latest 5 <strong>${eventAverage(timerEvent)} ${Solves.avg(list, count)}</strong></div>` + $('#latest').innerHTML;
+    if (document.body.classList.contains('focus-timer')) fullscreenStats(list);
     const best = list.reduce(
       (a, x) => (x.penalty < 0 ? a : !a || x.ms + x.penalty < a.ms + a.penalty ? x : a),
       null,
     );
+    const round = simulation() ? roundStats(list) : null;
+    $('#sessionRound').innerHTML = round ? `
+      <strong>Round ${round.completed+1} · ${round.attempt}/5</strong>
+      <span>Target <b>${round.target}</b></span>
+      <span>Last Ao5 <b>${round.last}</b></span>` : '';
+    const metrics = round ? [['Last Ao5',round.last],['Target',round.target],['Rounds',round.completed]] :
+      [count, 12, 100].map((n) => [n === 3 ? 'Mo3' : 'Ao' + n, Solves.avg(list, n)]);
     $('#totals').innerHTML = [
       ['Best', best ? Solves.format(best) : '—'],
-      ...[count, 12, 100].map((n) => [n === 3 ? 'Mo3' : 'Ao' + n, Solves.avg(list, n)]),
+      ...metrics,
     ]
       .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`)
       .join('');
+    $('#touchZone').dataset.solve = last?.id || '';
+    const disabled = last ? '' : 'disabled';
+    $('#quickSolve').innerHTML = `
+      <button data-t="plus" ${disabled} aria-pressed="${last?.penalty === 2000}">+2</button>
+      <button data-t="dnf" ${disabled} aria-pressed="${last?.penalty === -1}">DNF</button>
+      <button data-t="delete" ${disabled}>Delete</button>`;
     $('#lastActions').innerHTML = last
       ? fold(
           'solve',
@@ -302,6 +403,7 @@ const Timer = (() => {
   function fullscreen(on, native = true) {
     closeFolds();
     document.body.classList.toggle('focus-timer', on);
+    if (on) fullscreenStats(Solves.rows(timerEvent));
     document.querySelector('header').inert = on || busy();
     const expand = $('[data-t="expand"]');
     if (expand) {
@@ -446,7 +548,7 @@ const Timer = (() => {
     penalty = 0;
     const used = scramble;
     phase('idle');
-    cache[timerEvent] = '';
+    if (!Competition.inProgress()) cache[sessionKey()] = '';
     if (!Competition.canRecord()) return;
     const attempt = Solves.add(timerEvent, {
       ms: Math.max(0, Math.floor(ms)),
@@ -456,7 +558,7 @@ const Timer = (() => {
       source,
       splits: parts,
     });
-    TimerRecords.finish(timerEvent, attempt);
+    if (!simulation()) TimerRecords.finish(timerEvent, attempt);
     update();
     Battle.finish(timerEvent, attempt);
     animate($('#latest button'));
@@ -601,6 +703,7 @@ const Timer = (() => {
   }
   function click(e) {
     const button = e.target.closest('[data-t]');
+    if (button?.dataset.t === 'cancel-inspection' && stage === 'inspection') return cancelInspection();
     if (!button || busy()) return;
     const k = button.dataset.t;
     button.blur();
@@ -619,7 +722,9 @@ const Timer = (() => {
       button.setAttribute('aria-pressed', String(useInspection()));
       hint(message());
     }
-    if (k === 'skip') fresh();
+    if (k === 'previous') browse(-1);
+    if (k === 'skip') browse(1);
+    if (k === 'delete') Solves.deleteLatest(timerEvent);
     if (k === 'plus' || k === 'dnf') {
       const r = Solves.rows(timerEvent).at(-1);
       if (r) Solves.togglePenalty(timerEvent, r.id, k === 'plus' ? 2000 : -1);

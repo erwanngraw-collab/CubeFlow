@@ -1947,7 +1947,10 @@ kbd {
   padding: 5px;
   gap: 0;
   border-radius: 18px;
-  z-index: 4;
+  z-index: 6;
+}
+.focus-timer .time-stage:has([data-fold="tools"][aria-expanded="true"]) #quickSolve {
+  visibility: hidden;
 }
 .time-tools button.square {
   padding: 0;
@@ -2522,10 +2525,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .cf-sky:is([data-design="Grid"], [data-design="Gradient"])::before {
   content: "";
   position: absolute;
-  inset: -5%;
+  inset: -8%;
   background: radial-gradient(ellipse at 15% 80%, #7044ff66, transparent 48%),
               radial-gradient(ellipse at 90% 35%, #247ae155, transparent 55%);
-  animation: cf-sky-drift 16s ease-in-out infinite alternate;
+
 }
 .cf-sky[data-design="Grid"]::before {
   --line: #c8b4ff36 1px, transparent 1px;
@@ -2536,19 +2539,105 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   mask-image: radial-gradient(ellipse, transparent 12%, black 85%);
 }
 .sky-preview .cf-sky[data-design="Grid"]::before { background-size: 36px 20.78px, 36px 20.78px, 18px 100% }
-@keyframes cf-sky-drift { from { transform: translate(-3%, -2%) } to { transform: translate(3%, 2%) } }
-@keyframes cf-sky-breathe { from { opacity: .48 } to { opacity: 1 } }
-@keyframes cf-sky-zoom { from { transform: scale(1) } to { transform: scale(1.18) } }
-.cf-sky[data-motion="Breathe"] canvas:nth-child(n),
-.cf-sky[data-motion="Breathe"]::before { animation: cf-sky-breathe 6s ease-in-out infinite alternate }
-.cf-sky[data-motion="Zoom"] canvas:nth-child(n),
-.cf-sky[data-motion="Zoom"]::before { animation: cf-sky-zoom 18s ease-in-out infinite alternate }
-body.timing #atmo::before { animation-play-state: paused }
-.cf-sky[data-motion="Still"] canvas:nth-child(n),
-.cf-sky[data-motion="Still"]::before { animation: none }
-@media (prefers-reduced-motion: reduce) {
-  .cf-sky canvas, .cf-sky::before { animation: none !important }
+.cf-sky[data-design="Aurora"] canvas:nth-child(n+2) { display: none }
+.cf-sky[data-design="Aurora"]::before,
+.cf-sky[data-design="Aurora"]::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(ellipse 58% 55% at 21% 6%, transparent 50%, #896cff2b 69%, #b58dff70 74%, transparent 85%),
+    radial-gradient(ellipse 54% 69% at 88% 103%, transparent 48%, #308aff66 69%, transparent 83%);
 }
+.cf-sky[data-design="Aurora"]::after {
+  background:
+    radial-gradient(ellipse 45% 75% at 99% 2%, transparent 38%, #56e5ff4d 65%, transparent 77%),
+    radial-gradient(ellipse 50% 45% at 16% 103%, #703cff80, transparent);
+}
+
+/* Each layer returns to its starting position without a visible cut. */
+.cf-sky { container-type: size; --cycle: 14s; --motion: sky-drift; }
+.cf-sky[data-speed="Slow"] { --cycle: 26s }
+.cf-sky[data-speed="Fast"] { --cycle: 7s }
+.cf-sky[data-motion="Orbit"] { --motion: sky-orbit }
+.cf-sky[data-motion="Wave"] { --motion: sky-wave }
+.cf-sky[data-motion="Breathe"] { --motion: sky-breathe }
+.cf-sky[data-motion="Zoom"] { --motion: sky-zoom }
+.cf-sky[data-motion="Still"] { --motion: none }
+.cf-sky canvas, .cf-sky::before, .cf-sky::after {
+  animation: var(--motion) var(--cycle) ease-in-out infinite;
+}
+.cf-sky canvas:nth-child(2), .cf-sky::after {
+  animation-direction: reverse;
+  animation-delay: calc(var(--cycle) * -.32);
+  animation-duration: calc(var(--cycle) * 1.3);
+}
+.cf-sky canvas:nth-child(3) { animation-delay: calc(var(--cycle) * -.64) }
+.cf-sky[data-motion="Orbit"] canvas,
+.cf-sky[data-motion="Orbit"]::before,
+.cf-sky[data-motion="Orbit"]::after { animation-timing-function: linear }
+@keyframes sky-drift {
+  0%,100% { transform: translate(-4%, -2.5%) }
+  50% { transform: translate(4%, 2.5%) }
+}
+@keyframes sky-orbit {
+  from { transform: rotate(0turn) translateX(4cqmin) rotate(0turn) }
+  to { transform: rotate(1turn) translateX(4cqmin) rotate(-1turn) }
+}
+@keyframes sky-wave {
+  0%,100% { transform: scale(1.06) translateY(-4%) skewY(-2deg) }
+  50% { transform: scale(1.06) translateY(4%) skewY(2deg) }
+}
+@keyframes sky-breathe {
+  0%,100% { opacity: .27 }
+  50% { opacity: .8 }
+}
+@keyframes sky-zoom {
+  0%,100% { transform: scale(1) }
+  50% { transform: scale(1.2) }
+}
+body.timing #atmo canvas, body.timing #atmo::before, body.timing #atmo::after { animation-play-state: paused }
+@media (prefers-reduced-motion: reduce) {
+  .cf-sky canvas, .cf-sky::before, .cf-sky::after { animation: none !important }
+}
+
+#modal .sky-settings .opt-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 12px }
+#modal .sky-settings select:disabled { opacity: .55 }
+#modal .sky-theme label { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; color: white; font-weight: 600; cursor: pointer }
+.sky-theme small { color: var(--muted); font-size: 12px }
+.sky-theme input { margin: 0; width: 18px; height: 18px; accent-color: white }
+
+/* Apply grayscale only to branches outside cube illustrations. */
+html.monochrome {
+  --bg: #000;
+  --panel: #101010;
+  --line: #383838;
+  --lime: #fff;
+  --muted: #bbb;
+  accent-color: white;
+}
+.monochrome :is(body,body *):has(:is([data-cube-art],#net,.net-large,#tr-net,.art img))
+  > :not([data-cube-art],#net,.net-large,#tr-net,.art img,script,style):not(:has(:is([data-cube-art],#net,.net-large,#tr-net,.art img))),
+.monochrome body > :not(script,style):not(:has(:is([data-cube-art],#net,.net-large,#tr-net,.art img))) {
+  filter: grayscale(1);
+}
+.monochrome :is(.card,.box,.tr-panel,.of-choice):has([data-cube-art]) {
+  background: #111;
+  border-color: #333;
+}
+.monochrome dialog::backdrop { filter: grayscale(1) }
+.monochrome #tr-stage, .monochrome .hero {
+  background: radial-gradient(ellipse at 70% 30%, #262626, #101010);
+  border-color: #333;
+}
+.monochrome #atmo, .monochrome .sky-preview .cf-sky { filter:grayscale(1) !important }
+.monochrome .cf-sky { background: radial-gradient(ellipse at 50% 35%, #000 25%, #101010) }
+.monochrome header .wrap.bar, .monochrome .time-tools, .monochrome .time-cards section,
+.monochrome .tray, .monochrome #modal { background: #101010ed; border-color: #ffffff30 }
+.monochrome #nav > button.active, .monochrome #nav .current > [data-fold],
+.monochrome .primary { color: #050505; background: #fff; box-shadow: none }
+.monochrome select, .monochrome #modal .sky-settings select { background: #171717; color: white; border-color: #444 }
+
 
 </style>
     <style>
@@ -2693,6 +2782,24 @@ body.timing #atmo::before { animation-play-state: paused }
   #battle-page .battle-bots button{padding-inline:2px}
   #battle-page table{font-size:13px}
 }
+.sim-head, .sim-sessions button, .sim-sessions strong {
+  display:flex; gap:12px; align-items:center; justify-content:space-between;
+}
+.sim-head {flex-wrap:wrap}
+.sim-head > div {flex:1 1 320px}
+.sim-title {font-size:17px;margin:28px 0 12px}
+.sim-sessions {display:grid;gap:10px}
+.sim-sessions button, .sim-quick {
+  background:var(--panel);border:1px solid var(--line);padding:18px;
+  text-align:left;border-radius:18px;overflow-wrap:anywhere
+}
+.sim-sessions button {flex-wrap:wrap}
+.sim-sessions button:hover {border-color:var(--lime)}
+.sim-sessions small {display:block;margin-top:7px;color:var(--muted)}
+.sim-sessions strong {font-size:13px;color:var(--lime);gap:4px}
+.sim-quick {margin-top:24px}
+.sim-quick summary {cursor:pointer;font-weight:600}
+.sim-quick section {margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
 
 </style>
     <style>
@@ -2979,6 +3086,37 @@ header .wrap.bar{gap:6px}
   flex-wrap: nowrap;
   gap: clamp(4px, 1vw, 16px);
 }
+.scramble-top button:disabled { opacity: .32; cursor: default }
+#quickSolve, .focus-timer #lastActions, [data-t="cancel-inspection"] { display: none }
+.focus-timer:not(.timing) #quickSolve:not(:empty),
+#timerApp[data-phase="inspection"] [data-t="cancel-inspection"] {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#quickSolve button, [data-t="cancel-inspection"] {
+  min-width: 66px;
+  min-height: 42px;
+  border: 1px solid #ffffff33;
+  background: #211d38de;
+  border-radius: 13px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#quickSolve button:disabled { opacity: .55; cursor: default }
+#quickSolve button:enabled:hover, [data-t="cancel-inspection"]:hover { background: #393052 }
+#quickSolve [aria-pressed="true"] { background: var(--lime); color: #120b21 }
+#quickSolve [data-t="delete"] { color: #ffb0b6 }
+#timerApp[data-phase="inspection"] [data-t="cancel-inspection"] {
+  position: absolute;
+  bottom: max(6dvh, env(safe-area-inset-bottom));
+  z-index: 6;
+}
+.sv-data, .sv-data tbody td, [data-t="row"] { touch-action: pan-y pinch-zoom }
+@media (pointer: coarse) {
+  .scramble-top button.square { width: 40px; height: 40px }
+}
 #fold-more {
   max-height: min(70dvh, 100dvh - 145px);
   min-width: 230px;
@@ -3038,6 +3176,270 @@ header .wrap.bar{gap:6px}
   #nav > button, #nav > .fold > button { font-size: 11px; }
 }
 
+
+/* Fullscreen session history */
+#focusStats { display: none }
+.focus-timer:not(.timing) #focusStats {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: clamp(14px, 1.6vw, 23px);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+#focusStats b { color: white; font-weight: 550; margin-left: 3px }
+#focusStats i { border-left: 1px solid #ffffff36; margin: 0 10px }
+#focusStats .faster { color: #90edc7 }
+#focusStats .slower { color: #ffb1ad }
+.focus-timer #timerApp #focusFive {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0 5px;
+  left: 1.6vw;
+  width: clamp(212px, 21vw, 320px);
+  max-width: none;
+  max-height: 76dvh;
+  font-size: clamp(11px, 1vw, 14px);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  flex-wrap: nowrap;
+  justify-content: start;
+  border-radius: 16px;
+}
+.focus-summary { display: flex; justify-content: space-between; padding: 0 10px 10px; gap: 6px; flex-wrap: wrap }
+.focus-columns, #timerApp #focusFive button {
+  display: grid;
+  grid-template-columns: .65fr 1.25fr 1fr 1fr;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding: 4px;
+  gap: 0;
+  text-align: center;
+  font-size: inherit;
+  border-radius: 0;
+}
+#timerApp #focusFive button :is(span,small) { display: block; font-size: inherit; margin: 0; color: var(--muted) }
+#timerApp #focusFive button small { min-width: 0; text-align: center }
+.focus-columns { color: var(--lime); background: #ffffff0b; font-weight: 600 }
+.focus-list { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; min-height: 0; line-height: 2 }
+#timerApp #focusFive button { border-top: 1px solid #ffffff10 }
+#timerApp #focusFive button:first-child { background: #c8b4ff15 }
+#timerApp #focusFive button:hover { background: #ffffff20 }
+.focus-timer:not(.timing) .time-stage { overflow-y: auto; justify-content: safe center }
+@media (min-width:761px), (orientation:landscape) {
+  .focus-timer .time-stage {
+    --sidebar-width: min(26vw, clamp(212px, 21vw, 320px));
+    --center-width: calc(94vw - 2 * var(--sidebar-width));
+  }
+  .focus-timer #timerApp #focusFive { width: var(--sidebar-width) }
+  .focus-timer .scramble-block { max-width: var(--center-width) }
+  .focus-timer #timerApp #readout[data-effect] {
+    --fit: calc(var(--center-width) / (.62 * var(--digit-count, 4)));
+  }
+}
+@media (max-width:760px) and (orientation:portrait) {
+  .focus-timer #timerApp #focusFive { width: 100%; max-height: 22dvh; margin-top: 10px; font-size: 12px; flex-shrink: 0 }
+  .focus-timer .time-stage { padding-block: 2dvh }
+  .focus-timer #touchZone { min-height: 135px; padding-block: 6px }
+  .focus-timer.timing #timerApp #focusFive { display:none }
+}
+@media (max-height:540px) {
+  .focus-timer:not(.timing) #timerHint { display:none }
+  .focus-timer #timerApp #readout[data-effect] { --base-size: 20vh }
+  .focus-timer #focusStats { margin: 4px 0; gap: 2px; font-size: 13px; display: flex; column-gap: 12px }
+  .focus-timer.timing #focusStats { display: none }
+  #quickSolve button { min-height: 32px; padding: 5px 12px }
+}
+.hold-field { flex: 1.4; min-width: 0; margin: 13px 0 }
+#modal .hold-field label { margin: 0 0 9px }
+.hold-stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #ffffff08 }
+.hold-stepper button { width: 40px; height: 40px; font-size: 21px; color: var(--lime); flex-shrink: 0 }
+.hold-stepper button:disabled { opacity: .3 }
+.hold-stepper button:enabled:hover { background: #ffffff15 }
+#modal #delay { margin: 0; padding: 0; text-align: center; height: 40px; background: transparent; border: 0; border-radius: 0; appearance: none; min-width: 0; font-variant-numeric: tabular-nums }
+#modal #delay option { background: var(--panel) }
+@media (max-width: 420px) {
+  #modal .opt-row:has(.hold-field) { gap: 9px; flex-wrap: wrap }
+  .hold-field { flex: 1 0 155px }
+  #modal .opt-row:has(.hold-field) > label { min-width: 90px }
+}
+
+</style>
+    <style>
+dialog.session-sheet {
+  --ss-surface: #201e32;
+  --ss-edge: #ffffff18;
+  width: min(510px, 96vw);
+  max-width: none;
+  max-height: 91dvh;
+  padding: 0 22px 22px;
+  color: #faf9ff;
+  background: #100f1d;
+  margin: auto;
+  border: 1px solid #ffffff21;
+  border-radius: 24px;
+  box-shadow: 0 24px 86px #0008;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  font-size: 15px;
+}
+.session-sheet .ss-head, .session-sheet .ss-line, .session-sheet .ss-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.session-sheet .ss-head { position: sticky; top: 0; z-index: 2; padding: 15px 0 12px; background: #100f1df7 }
+.session-sheet h2 { margin: 0; font-size: clamp(18px,5vw,24px); font-weight: 700; letter-spacing: -.04em; outline: none }
+.session-sheet h2:first-child { font-size: 30px }
+.session-sheet h3 { margin: 23px 0 10px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .09em }
+.session-sheet .ss-head button { width: 36px; height: 36px; background: #ffffff0d; border-radius: 50%; flex: none }
+.session-sheet .ss-actions button, .session-sheet .ss-primary { padding: 0 14px; min-height: 42px; border-radius: 12px; font-size: 14px }
+.session-sheet #ss-export { color: var(--lime); background: #ad90ff19 }
+.session-sheet .ss-primary { background: var(--lime); color: #17112d; font-weight: 700 }
+.session-sheet .ss-primary:enabled:hover { filter: brightness(1.12) }
+.session-sheet .ss-card, .session-sheet .ss-kinds, .session-sheet .ss-hero,
+.session-sheet form > label, .session-sheet .ss-events {
+  background: var(--ss-surface);
+  border: 1px solid var(--ss-edge);
+  border-radius: 16px;
+  margin: 9px 0;
+}
+.session-sheet .ss-card { display: flex }
+.session-sheet .ss-card:has([aria-current=true]) { background: #30264c; border-color: #baa4ff87 }
+.session-sheet .ss-card:hover { border-color: #baa4ff70 }
+.session-sheet [data-open], .session-sheet [data-kind] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 2px 16px 15px;
+  text-align: left;
+  gap: 14px;
+  border-radius: 14px;
+}
+.session-sheet [data-open] > svg:first-child { width: 30px; height: 30px; flex: none }
+.session-sheet [data-open] > svg:last-child { color: var(--lime); flex: none }
+.session-sheet [data-open] span, .session-sheet [data-kind] span { flex: 1; overflow-wrap: anywhere }
+.session-sheet [data-open] b { font-size: 17px; letter-spacing: -.025em }
+.session-sheet [data-open] small { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 450 }
+.session-sheet [data-edit] { width: 45px; color: var(--muted); font-size: 12px; border-radius: 13px; flex: none }
+.session-sheet [data-edit]:hover, .session-sheet [data-kind]:hover { background: #ffffff09; color: var(--lime) }
+.session-sheet [data-kind] { padding: 18px 16px }
+.session-sheet [data-kind] svg { color: var(--lime) }
+.session-sheet [data-kind] + button { border-top: 1px solid var(--ss-edge); border-radius: 0 }
+.session-sheet .ss-hero { padding: 20px 14px 14px; margin-top: 0; text-align: center }
+.session-sheet #ss-symbol svg { height: 52px; width: 52px; margin-bottom: 16px }
+.session-sheet .ss-hero p { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 12px 3px 0; text-align: left }
+.session-sheet input:not([type=checkbox]) { background: #100f1d; border: 1px solid var(--ss-edge); font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; text-align: center; width: 100% }
+.session-sheet .ss-hero input[name=name] { font-size: 19px; font-weight: 600 }
+.session-sheet .ss-line { padding: 8px 14px; min-height: 52px; font-size: 14px; font-weight: 550 }
+.session-sheet .ss-line input[name=target] { width: 108px }
+.session-sheet #ss-event { text-align: right; font-weight: 550; color: var(--lime) }
+.session-sheet .ss-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); padding: 0 12px 12px; gap: 6px }
+.session-sheet .ss-grid button { border: 1px solid transparent; border-radius: 10px; aspect-ratio: 1; background: #ffffff09; min-width: 0 }
+.session-sheet .ss-grid button[aria-pressed=true] { color: var(--lime); border-color: currentColor; background: #ba9aff24 }
+.session-sheet .ss-grid svg { width: 53%; max-width: 29px }
+.session-sheet input[role=switch] { appearance: none; cursor: pointer; border-radius: 18px; background: #545365; width: 44px; height: 26px; margin: 0; padding: 3px }
+.session-sheet input[role=switch]::after { content: ''; display: block; width: 20px; height: 20px; background: white; border-radius: 50% }
+.session-sheet input[role=switch]:checked { background: #895dec }
+.session-sheet input[role=switch]:checked::after { transform: translateX(18px) }
+.session-sheet form .ss-primary { width: 100%; margin-top: 6px; min-height: 46px }
+.session-sheet [role=alert]:not(:empty) { color: #ffaeb4; margin-top: 12px }
+@media (max-width: 525px) {
+  dialog.session-sheet { width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; max-height: 96dvh; padding: 0 15px max(16px,env(safe-area-inset-bottom)) }
+  .session-sheet .ss-head { padding-block: 12px }
+  .session-sheet .ss-grid { gap: 5px; padding: 0 8px 10px }
+  .session-sheet [data-open] { gap: 10px; padding-left: 12px }
+}
+
+</style>
+    <style>
+.sv .cr-panel {
+  background: linear-gradient(115deg, #241f3c, #16172c);
+  font-variant-numeric: tabular-nums;
+}
+.cr-panel .cr-target {
+  color: var(--lime);
+  background: #c8b4ff14;
+  border-radius: 9px;
+  font-size: 14px;
+  padding: 7px 11px;
+}
+.cr-summary {
+  display: flex;
+  gap: 12px 32px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin: 18px 0;
+  color: var(--muted);
+}
+.cr-summary b { color: white; margin-left: 5px }
+.cr-round {
+  display: grid;
+  grid-template-columns: 1fr 4fr 1.3fr 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  border-top: 1px solid #ffffff16;
+  padding: 14px 0;
+}
+.cr-times {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cr-times span {
+  text-align: center;
+  padding: 8px 3px;
+  flex: 1 0 5ch;
+  background: #ffffff0a;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.cr-pending, .cr-state { color: var(--muted) }
+.cr-state { text-align: center; font-size: 13px }
+.cr-hit { color: #85ecc8 }
+.cr-score { text-align: right; font-size: 17px }
+.cr-panel summary { color: var(--lime); cursor: pointer; padding: 10px 0; font-size: 14px }
+.cr-archive { max-height: 42dvh; overflow: auto; padding-right: 5px }
+@media(max-width:780px) {
+  .cr-round { grid-template-columns: auto 1fr auto; font-size: 13px }
+  .cr-times { grid-row: 2; grid-column: 1 / -1; gap: 4px; font-size: 12px }
+  .cr-summary { gap: 8px 18px }
+  .cr-score { font-size: 15px }
+  .cr-state { font-size: 12px }
+}
+
+</style>
+    <style>
+#sessionRound:not(:empty) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 7px 12px;
+  border-radius: 14px;
+  border: 1px solid #ffffff20;
+  background: #0e0b1e82;
+  color: var(--muted);
+  font-size: clamp(12px,1.1vw,14px);
+  font-variant-numeric: tabular-nums;
+}
+#sessionRound strong { color: var(--lime) }
+#sessionRound b { color: white; margin-left: 2px }
+@media (max-width:420px), (max-height:540px) {
+  #sessionRound:not(:empty) {
+    margin-top: 6px;
+    gap: 4px 9px;
+    padding: 5px 7px;
+  }
+}
 
 </style>
 </head>
@@ -3272,7 +3674,7 @@ window.CASES = [
     const centers=Object.fromEntries(faces.map((f,i)=>[start[9*i+4],f]));
     return start.map(s=>centers[s]);
   }
-  const svg=(body,label)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
+  const svg=(body,label)=>`<svg data-cube-art xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
   const rect=(x,y,w,h,r,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
   function arrows(s) {
     // The rows around U are enumerated clockwise from the back left.
@@ -3469,7 +3871,7 @@ window.CASES = [
   function setup(alg) {
     return apply(tokens(inverse(alg)));
   }
-  const svg=(body,label)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
+  const svg=(body,label)=>`<svg data-cube-art xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
   const rect=(x,y,w,h,r,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
   // The side strips unfold away from the top face. PBL includes the
   // bottom rows so both pairs of bars can be recognized at once.
@@ -5752,6 +6154,10 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
   const get = size => db[size].groups.find(g=>g.id===db[size].current);
   const name = size => get(size).name;
   const rows = size => get(size).rows.map(r=>({...r}));
+  function session(size,group=get(size)){
+    const {id,name,kind='standard',target=0,pinned=false}=group;
+    return {size,id,name,kind,target,pinned,count:group.rows.length,current:group===get(size)};
+  }
   function findAttempt(size,id){
     for(const group of db[size]?.groups ?? []){
       const row=group.rows.find(r=>r.id===id);
@@ -5795,7 +6201,11 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
       out[size]={current,active,cubes:collection,groups:groups.map(g=>{
         const label=text(g.name,48).trim();
         if(!label)throw Error('Missing session name.');
-        return {id:unique(g.id),name:label,rows:g.rows.map(r=>{
+        const kind=g.kind??'standard';
+        if(!['standard','multi','play','sim'].includes(kind)||
+          (kind==='multi'&&![3,'333oh'].includes(size))||
+          (kind==='sim'&&(!Number.isInteger(g.target)||g.target<10||g.target>86400000)))throw Error('Invalid session settings.');
+        return {id:unique(g.id),name:label,kind,target:kind==='sim'?g.target:0,pinned:g.pinned===true,rows:g.rows.map(r=>{
           unique(r.id);
           if(r.cube&&!ids.has(r.cube))throw Error('Missing cube.');
           return row(r);
@@ -5981,6 +6391,35 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     if(g.rows.length)removeSolve(size,g,g.rows.at(-1));
     else toast('No solves in this session');
   }
+  function deleteById(size,id){
+    const g=get(size), target=g.rows.find(r=>r.id===id);
+    if(target)removeSolve(size,g,target);
+  }
+  function swipedLeft(start,event){
+    const distance=start.x-event.clientX;
+    return distance>=65 && distance>2*Math.abs(start.y-event.clientY);
+  }
+  let swipe;
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||!e.isPrimary)return;
+    const row=e.target.closest('[data-t="row"],.sv-data tbody tr');
+    swipe=null;
+    if(!row||document.body.classList.contains('timing'))return;
+    const id=row.dataset.solve||row.querySelector('[data-sv=edit]')?.dataset.id;
+    if(id)swipe={id,row,size:timerEvent,pointer:e.pointerId,x:e.clientX,y:e.clientY};
+  });
+  document.addEventListener('pointercancel',e=>{
+    if(swipe?.pointer===e.pointerId)swipe=null;
+  });
+  document.addEventListener('pointerup',e=>{
+    if(swipe?.pointer!==e.pointerId)return;
+    const start=swipe;
+    swipe=null;
+    if(start.row.isConnected && swipedLeft(start,e) && !document.body.classList.contains('timing')){
+      e.preventDefault();
+      deleteById(start.size,start.id);
+    }
+  });
   function removeSolve(size,g,target){
       const id=target.id;
       const index=g.rows.indexOf(target);
@@ -5996,31 +6435,45 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
         undo.close();
       };
   }
-  function sessions(size){
-    const current=get(size);
-    const d=dialog(size+'×'+size+' sessions',`
-      <label>Current session<select name="session">${db[size].groups.map(g=>`<option value="${g.id}" ${g===current?'selected':''}>${clean(g.name)} (${g.rows.length})</option>`).join('')}</select></label>
-      <form class="sv-row"><label>Rename current<input name="rename" value="${clean(current.name)}" maxlength="48" required></label><button class="sv-btn">Rename</button></form>
-      <form class="sv-row"><label>New session<input name="create" maxlength="48" required placeholder="Session ${db[size].groups.length+1}"></label><button class="sv-btn sv-yes">Create</button></form>
-      <p>Sessions keep separate solve histories and averages for each puzzle.</p>`);
-    d.querySelector('select').onchange=e=>{
-      if(db[size].groups.some(a=>a.id===e.target.value)){db[size].current=e.target.value;save(size)}
-      d.close();
-    };
-    d.querySelectorAll('form').forEach((f,i)=>f.onsubmit=e=>{
-      e.preventDefault();
-      const label=f.querySelector('input').value.trim();
-      const err=d.querySelector('[role=alert]');
-      if(!label){err.textContent='Enter a session name.';return}
-      if(db[size].groups.some(a=>(i||a!==current)&&a.name.toLowerCase()===label.toLowerCase())){
-        err.textContent='That name is already in use.';return;
+  function entries(size){
+    return [size,...eventIds.filter(n=>n!==size)].flatMap(n=>db[n].groups
+      .filter(g=>n===size||g.rows.length||g.id!=='default'||g.pinned||g.name!=='Session 1')
+      .map(g=>session(n,g)));
+  }
+  function activate(entry){
+    const {size,id}=entry;
+    if(!db[size]?.groups.some(g=>g.id===id))return 'Session no longer available.';
+    if(Competition.inProgress()&&(size!==timerEvent||get(size).id!==id))
+      return 'Pause the competition before switching sessions.';
+    if(size!==timerEvent)Battle.stop();
+    db[size].current=id;
+    timerEvent=size;
+    try{localStorage.setItem('cubeflowEvent',size)}catch{}
+    save(size);
+    navigate(page==='competition'?'timer':page,page==='statistics'?statsPanel:'');
+  }
+  function sessions(size,startComp=false){
+    if(Competition.inProgress()){
+      toast('Pause the competition before managing sessions.');
+      return;
+    }
+    SessionUI.open({size,startComp,entries:entries(size),select:activate,backup,
+      save({size:n,id,name,kind,pinned,target}){
+        const groups=db[n].groups;
+        if(groups.some(g=>g.id!==id&&g.name.toLowerCase()===name.toLowerCase()))
+          return 'That name is already in use for this event.';
+        if(id){
+          const g=groups.find(g=>g.id===id);
+          if(!g)return 'Session no longer available.';
+          Object.assign(g,{name,pinned,target});
+          save(n);
+          if(page==='competition')Competition.show('sim');
+          return;
+        }
+        const g={id:uid(),name,kind,pinned,target,rows:[]};
+        groups.push(g);
+        return activate({size:n,id:g.id});
       }
-      if(current!==get(size)){d.close();return}
-      if(i){
-        const g={id:uid(),name:label,rows:[]};
-        db[size].groups.push(g);db[size].current=g.id;
-      }else current.name=label;
-      d.close();save(size);
     });
   }
   function download(file,type,body){
@@ -6086,32 +6539,34 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
   }
   const targets=Object.fromEntries(eventIds.map(id=>[id,id===2?5:10]));
   function history(size,offset=0){
-    const count=eventInfo(size).count;
+    const sim=get(size).kind==='sim';
+    const count=sim?5:eventInfo(size).count;
     const list=get(size).rows,n=list.length,times=list.map(score);
     const ok=times.filter(Number.isFinite),mean=ok.length?duration(ok.reduce((a,b)=>a+b,0)/ok.length):'—';
     const block=(label,value,sub)=>`<div class="sv-stat"><small>${label}</small><strong>${value}</strong><small>${sub}</small></div>`;
     const summary=block('Attempts',n,(n-ok.length)+' DNF')+block('Best single',ok.length?duration(ok.reduce((a,b)=>Math.min(a,b))):'—','Mean '+mean)+
-      [count,12,100].map(k=>block('Current '+(k===3?'Mo':'Ao')+k,avg(list,k),'Best '+best(times,k))).join('');
+      (sim?[]:[count,12,100]).map(k=>block('Current '+(k===3?'Mo':'Ao')+k,avg(list,k),'Best '+best(times,k))).join('');
     const pageSize=20;
     offset=Math.max(0,Math.min(offset,Math.floor((n-1)/pageSize)*pageSize));
     const body=list.slice(Math.max(0,n-offset-pageSize),n-offset).reverse().map((r,i)=>`
       <tr><td>${n-offset-i}</td><td>${clean(dateLabel(r.date))}</td>
       <td><button data-sv="edit" data-id="${r.id}" class="${r.penalty<0?'sv-dnf':''}" title="Edit solve ${n-offset-i}">${format(r)}</button></td>
-      <td class="sv-medium">${avg(list.slice(Math.max(0,n-offset-i-count),n-offset-i),count)}</td>
+      <td class="sv-medium">${sim&&(n-offset-i)%5 ? "—" : avg(list.slice(Math.max(0,n-offset-i-count),n-offset-i),count)}</td>
       <td class="sv-wide">${clean(r.source)}</td>
       <td class="sv-wide sv-preview">${clean(r.scramble)}${r.comment?'<br><small>'+clean(r.comment)+'</small>':''}</td></tr>`).join('');
     const host=document.getElementById('main')||document.querySelector('main');
     host.innerHTML=`<section id="sv-history" class="sv" data-size="${size}" data-offset="${offset}">
       <div class="sv-flex"><h1>Solve history</h1><div class="sv-controls"><button class="sv-btn" data-act="page:statistics">Statistics</button>${button('sessions','Manage sessions','sv-yes')}</div></div>
       <div class="sv-sub"><strong class="sv-lime">${eventInfo(size).name}</strong> &nbsp; / &nbsp; ${clean(name(size))}</div>
-      <div class="sv-stats">${summary}</div>
-      <section class="sv-panel sv-flex sv-target">
+      <div class="sv-stats" ${sim?'style="grid-template-columns:1fr 1fr"':''}>${summary}</div>
+      ${Rounds.html(size)}
+      <section class="sv-panel sv-flex sv-target" ${sim?'style="display:none"':''}>
         <label>Sub-<select aria-label="Target seconds">${[3,5,8,10,12,15,20,25,30,45,60,90,120].map(t=>`<option ${targets[size]===t?'selected':''}>${t}</option>`).join('')}</select> seconds</label>
         <output></output>
       </section>${graph(list)}
       <section class="sv-panel"><div class="sv-flex"><h2>Session solves</h2>${n?button('csv','Export CSV'):''}</div>
       ${n?`<p>Select a time to review the scramble, add a penalty or edit a comment.</p>
-      <table class="sv-data"><thead><tr><th style="width:10%">#</th><th>Date</th><th>Time</th><th class="sv-medium">${eventAverage(size)}</th><th class="sv-wide">Input</th><th class="sv-wide" style="width:35%">Scramble</th></tr></thead><tbody>${body}</tbody></table>
+      <table class="sv-data"><thead><tr><th style="width:10%">#</th><th>Date</th><th>Time</th><th class="sv-medium">${sim?"Round Ao5":eventAverage(size)}</th><th class="sv-wide">Input</th><th class="sv-wide" style="width:35%">Scramble</th></tr></thead><tbody>${body}</tbody></table>
       <div class="sv-flex sv-pager"><small>${offset+1}–${Math.min(n,offset+pageSize)} of ${n}</small><div class="sv-controls">${offset?button('prev','Newer'):''}${offset+pageSize<n?button('next','Older'):''}</div></div>`:
       '<p class="sv-empty">No solves in this session yet. Finish a solve in the timer to see it here.</p>'}</section>
       <div class="sv-flex sv-sub"><p>Backups include solve sessions for all events.</p><div class="sv-controls">${button('backup','Back up JSON')}${button('import','Restore JSON')}<input type="file" hidden accept="application/json,.json" aria-label="Choose backup"></div></div>
@@ -6147,7 +6602,7 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
   }
   function collection(size){
     const {active,cubes,groups}=db[size];
-    return {active,cubes:cubes.map(c=>({...c})),attempts:groups.flatMap(g=>g.rows.map(({ms,penalty,date,cube})=>({ms,penalty,date,cube})))};
+    return {active,cubes:cubes.map(c=>({...c})),attempts:groups.flatMap(g=>g.rows.map(({ms,penalty,date,cube})=>({ms,penalty,date,cube,practice:g.kind==='play'})))};
   }
   function changeCube(size,action,id,label){
     const data=db[size],cube=data.cubes.find(c=>c.id===id);
@@ -6165,7 +6620,198 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     }
     save(size);
   }
-  window.Solves={collection,changeCube,clean,dialog,duration,best,score,deleteLatest,togglePenalty,rows,findAttempt,add,edit,sessions,name,history,format,avg};
+  window.Solves={session,entries,activate,collection,changeCube,clean,dialog,duration,best,score,deleteLatest,deleteById,swipedLeft,togglePenalty,rows,findAttempt,add,edit,sessions,name,history,format,avg};
+})();
+
+</script>
+    <script>
+window.SessionUI = (() => {
+  const types = {
+    standard: ['Standard', 'timer', 'Track solves and rolling averages for one event.'],
+    multi: ['Multiphase', 'layers', 'Time Cross, F2L, OLL and PLL separately on 3×3 or 3×3 One-Handed.'],
+    play: ['Playground', 'shuffle', 'Practice without counting these solves toward progress.'],
+    sim: ['Comp Sim', 'trainer2', 'Set a target for each round. Every five solves form a separate average in History and Stats.'],
+  };
+  function face(id) {
+    const {size,blind}=eventInfo(id);
+    if(!size){
+      const glyph={
+        clock:'M12 3a9 9 0 1 1-.1 0M12 7v5l4 2',
+        pyram:'M12 2L1 21h22ZM6.5 11.5h11L12 21Z',
+        minx:'M12 2L2 9l4 12h12l4-12ZM12 2v10L2 9m10 3 10-3m-10 3-6 9m6-9 6 9',
+        skewb:'M2 2h20v20H2ZM12 2l10 10-10 10L2 12Z',
+        sq1:'M2 2h20v20H2ZM2 2l20 20M22 2 2 22M9 2l6 20M2 15l20-6'
+      };
+      return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${glyph[id]}"/></svg>`;
+    }
+    return `<svg aria-hidden="true" viewBox="0 0 ${size*10} ${size*10}" fill="currentColor">${Array.from({length:size*size},(_,i)=>
+      `<rect x="${i%size*10+1}" y="${Math.floor(i/size)*10+1}" width="8.6" height="8.6" rx="1.5"/>`).join('')}
+      ${blind?'<rect x="0" y="30%" width="100%" height="40%" rx="4" fill="#171627" stroke="currentColor"/>':''}
+      ${id==='333oh'?'<path d="M0 0h30v30Z" fill="#151427" opacity=".72"/>':''}</svg>`;
+  }
+  function open({size,entries,select,save,backup,startComp}){
+    const d=document.createElement('dialog');
+    d.className='session-sheet';
+    d.setAttribute('aria-labelledby','ss-title');
+    d.onclose=()=>d.remove();
+    document.body.append(d);
+    const q=s=>d.querySelector(s);
+    const clean=Solves.clean;
+    function view(title,body,back){
+      d.innerHTML=`<div class="ss-head">
+        ${back?`<button type="button" aria-label="Back" class="ss-back">${icon('left')}</button>`:''}
+        <h2 id="ss-title" tabindex="-1">${title}</h2>
+        <button class="ss-close" type="button" aria-label="Close">${icon('close')}</button>
+      </div>${body}<div role="alert"></div>`;
+      q('.ss-close').onclick=()=>d.close();
+      if(back)q('.ss-back').onclick=back;
+      d.scrollTop=0;
+      q('#ss-title').focus({preventScroll:true});
+    }
+    function complete(error){
+      if(!error)return d.close();
+      q('[role=alert]').textContent=error;
+      q('[role=alert]').scrollIntoView({block:'nearest'});
+    }
+    function list(){
+      function cards(pinned){
+        const html=entries.map((g,index)=>{
+          if(!!g.pinned!==pinned)return '';
+          const info=eventInfo(g.size), active=g.current&&g.size===size;
+          return `<div class="ss-card">
+            <button type="button" data-open="${index}" aria-current="${active}">
+              ${face(g.size)}
+              <span><b>${clean(g.name)}</b>
+              <small>${info.short} · ${types[g.kind][0]} · ${g.count} solve${g.count===1?'':'s'}</small>
+              ${g.kind==='sim'?`<small>Target ${Solves.duration(g.target)}</small>`:''}</span>
+              ${active?icon('check'):''}
+            </button>
+            <button type="button" data-edit="${index}" aria-label="Edit ${clean(g.name)}" title="Edit session">•••</button>
+          </div>`;
+        }).join('');
+        return html?`<h3>${pinned?'Pinned sessions':'Sessions'}</h3>${html}`:'';
+      }
+      view('Sessions',`<div class="ss-actions"><button type="button" id="ss-export" title="Export solve history as JSON">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M4 15v6h16v-6M12 3v13m-5-5 5 5 5-5"/></svg>Export</button>
+        <button type="button" class="ss-primary" id="ss-new">+ New session</button></div>
+        ${cards(true)}${cards(false)}`);
+      q('#ss-export').onclick=()=>backup();
+      q('#ss-new').onclick=picker;
+      d.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>complete(select(entries[b.dataset.open])));
+      d.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+        const g=entries[b.dataset.edit];
+        form(g.kind,g);
+      });
+    }
+    function picker(){
+      const option=k=>`<button type="button" data-kind="${k}">${icon(types[k][1])}<span>${types[k][0]}${k==='standard'?' session':''}</span>${icon('right')}</button>`;
+      view('Add new session',`<h3>Practice sessions</h3><div class="ss-kinds">${option('standard')}${option('multi')}${option('play')}</div>
+        <h3>Competition</h3><div class="ss-kinds">${option('sim')}</div>`,list);
+      d.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>form(b.dataset.kind));
+    }
+    function form(kind,entry){
+      const choices=timerEvents.filter(e=>kind!=='multi'||[3,'333oh'].includes(e.id));
+      let chosen=entry?.size??(choices.some(e=>e.id===size)?size:choices[0].id);
+      const sim=kind==='sim';
+      view(`${entry?'Edit':'New'} ${types[kind][0]} session`,`
+        <form>
+          <div class="ss-hero">
+            <div id="ss-symbol"></div>
+            <input name="name" maxlength="48" aria-label="Session name" placeholder="Session name" value="${clean(entry?.name||'')}" required autocomplete="off">
+            <p>${types[kind][2]}</p>
+          </div>
+          ${sim?`<label class="ss-line">Target in seconds<input name="target" type="number" inputmode="decimal" min="0.01" max="86400" step="0.01" placeholder="0.00" required value="${entry?(entry.target/1000).toFixed(2):''}"></label>`:''}
+          <div class="ss-events">
+            <div class="ss-line">Session event <strong id="ss-event"></strong></div>
+            ${entry?'':`<div class="ss-grid">${choices.map(e=>`<button type="button" data-event-id="${e.id}" aria-label="${e.name}" title="${e.name}">${face(e.id)}</button>`).join('')}</div>`}
+          </div>
+          <label class="ss-line">Pin session<input type="checkbox" name="pinned" role="switch" ${entry?.pinned?'checked':''}></label>
+          <button class="ss-primary" type="submit">${entry?'Save changes':'Create session'}</button>
+        </form>`,entry?list:picker);
+      function choose(id){
+        chosen=eventInfo(id).id;
+        q('#ss-symbol').innerHTML=face(chosen);
+        q('#ss-event').textContent=eventInfo(chosen).name;
+        d.querySelectorAll('[data-event-id]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.eventId===String(chosen))));
+      }
+      choose(chosen);
+      d.querySelectorAll('[data-event-id]').forEach(b=>b.onclick=()=>choose(b.dataset.eventId));
+      const f=q('form'),fields=f.elements;
+      const validate=()=>q('[type=submit]').disabled=!fields.namedItem('name').value.trim()||!f.checkValidity();
+      f.oninput=validate;
+      validate();
+      f.onsubmit=e=>{
+        e.preventDefault();
+        complete(save({size:chosen,...(entry?{id:entry.id}:{}),kind,name:fields.namedItem('name').value.trim(),
+          pinned:fields.pinned.checked,target:sim?Math.round(fields.target.valueAsNumber*1000):0}));
+      };
+    }
+    if(startComp)form('sim');else list();
+    d.showModal();
+  }
+  return {open};
+})();
+
+</script>
+    <script>
+// Each block of five attempts is one competition round, including any DNFs.
+window.Rounds = (() => {
+  function result(rows, target) {
+    const average = Solves.avg(rows, 5);
+    if (rows.length < 5) return {average, ms: null, hit: false};
+    const sorted = rows.slice(-5).map(Solves.score).sort((a, b) => a - b);
+    const mean = (sorted[1] + sorted[2] + sorted[3]) / 3;
+    // Compare the published result, with the same precision as Solves.duration.
+    const unit = mean >= 600000 ? 1000 : 10;
+    const ms = Math.round(mean / unit) * unit;
+    return {average, ms, hit: Number.isFinite(ms) && ms <= target};
+  }
+
+  function renderRound(rows, number, outcome) {
+    const complete = rows.length === 5;
+    const hit = outcome.hit;
+    const status = !complete ? rows.length + ' / 5 attempts' :
+      hit ? 'Target met' : outcome.ms === Infinity ? 'DNF' : 'Over target';
+    const times = Array.from({length:5}, (_, i) =>
+      `<span class="${rows[i] ? '' : 'cr-pending'}">${Solves.format(rows[i])}</span>`).join('');
+    return `<div class="cr-round">
+      <b>Round ${number}</b>
+      <div class="cr-times" aria-label="Attempts">${times}</div>
+      <span class="cr-state ${hit ? 'cr-hit' : ''}">${status}</span>
+      <b class="cr-score">${complete ? outcome.average : '—'}</b>
+    </div>`;
+  }
+
+  function html(size) {
+    const session = Solves.session(size);
+    if (session.kind !== 'sim') return '';
+    const rows = Solves.rows(size);
+    const completed = Math.floor(rows.length / 5);
+    let hits = 0, best = null;
+    const rounds = [];
+    for (let i = Math.ceil(rows.length / 5) - 1; i >= 0; i--) {
+      const group = rows.slice(i * 5, i * 5 + 5);
+      const outcome = result(group, session.target);
+      if (outcome.hit) hits++;
+      if (outcome.ms != null && (!best || outcome.ms < best.ms)) best = outcome;
+      rounds.push(renderRound(group, i + 1, outcome));
+    }
+    return `<section class="sv-panel cr-panel" aria-label="Comp Sim rounds">
+      <div class="sv-flex"><h2>Comp Sim rounds</h2>
+        <b class="cr-target">Target ≤ ${Solves.duration(session.target)}</b>
+      </div>
+      <div class="cr-summary">
+        <span>Rounds completed <b>${completed}</b></span>
+        <span>Target met <b>${hits} / ${completed}</b></span>
+        <span>Best Ao5 <b>${best?.average ?? '—'}</b></span>
+      </div>
+      ${rounds.length ? rounds.slice(0,3).join('') :
+        '<p>Complete five attempts to get your first round average. The fastest and slowest times are dropped.</p>'}
+      ${rounds.length > 3 ? `<details><summary>Earlier rounds (${rounds.length - 3})</summary>
+        <div class="cr-archive">${rounds.slice(3).join('')}</div></details>` : ''}
+    </section>`;
+  }
+  return {html, result};
 })();
 
 </script>
@@ -6226,6 +6872,7 @@ window.Statistics = (() => {
 
   function show(size,state={}){
     const rows=Solves.rows(size),times=rows.map(score),ok=times.filter(Number.isFinite);
+    const sim=Solves.session(size).kind==='sim';
     const {active,cubes,attempts}=Solves.collection(size);
     const months=new Map([Date.now(),...attempts.map(r=>r.date)].map(ms=>[monthKey(ms),ms]));
     const records=[];
@@ -6241,17 +6888,19 @@ window.Statistics = (() => {
         <button class="sv-btn" data-act="page:history">Solve history</button>
         <button class="sv-btn sv-yes" id="st-session">Manage sessions</button></div></div>
       <div class="sv-sub"><b class="sv-lime">${eventInfo(size).name}</b> &nbsp; / &nbsp; ${clean(Solves.name(size))} · ${count(rows.length)}</div>
+      ${sim && (!state.panel || ['averages','museum'].includes(state.panel)) ? Rounds.html(size) : ''}
       <div class="st-grid">
         <section class="sv-panel" data-panel="consistency"><h2>Consistency score</h2>${consistency(ok)}</section>
         <section class="sv-panel" data-panel="distribution"><div class="sv-flex"><h2>Time distribution</h2>
           <select aria-label="Maximum time bins" id="st-bins">${[5,8,12].map(n=>`<option value="${n}">Up to ${n} bins</option>`).join('')}</select></div>
           <p>${ok.length===1?'1 finish':ok.length+' finishes'} · ${times.length-ok.length} DNF</p><div id="st-chart"></div></section>
-        <section class="sv-panel" data-panel="averages"><h2>Extended averages</h2>
+        <section class="sv-panel" data-panel="averages"><h2>${sim?'Rolling practice averages':'Extended averages'}</h2>
+          ${sim?'<p>These windows can span rounds. Only the separate rounds above count toward your target.</p>':''}
           <table><thead><tr><th>Window</th><th>Current</th><th>Best</th></tr></thead><tbody>${averages}</tbody></table></section>
         <section class="sv-panel" data-panel="museum"><div class="sv-flex"><h2>PB museum</h2>
           <select id="st-filter" aria-label="Record type"><option value="0">All records</option>
           ${[...new Set(records.map(r=>r.n))].sort((a,b)=>a-b).map(n=>`<option value="${n}">${label(n)}</option>`).join('')}</select></div>
-          <p>Session records, newest first · Select a record to review the final solve.</p><div id="st-records"></div></section>
+          <p>${sim?'Singles and rolling practice records':'Session records'}, newest first · Select a record to review the final solve.</p><div id="st-records"></div></section>
       </div>
       <section class="sv-panel" data-panel="recap"><div class="sv-flex"><h2>Monthly recap</h2>
         <select id="st-month" aria-label="Recap month">${[...months].sort(([a],[b])=>b-a).map(([key,ms])=>
@@ -6338,28 +6987,34 @@ window.Statistics = (() => {
       radial-gradient(ellipse 64% 60% at 7% -6%,#31245e99,transparent),
       radial-gradient(ellipse 62% 52% at 75% 107%,#31148188,transparent),
       linear-gradient(155deg,#101027,#090b20 58%,#0f0d23)}
-    .cf-sky canvas{filter:opacity(.55);position:absolute;pointer-events:none;display:block;inset:-4%;width:108%;height:108%;max-width:none;animation:cf-float 23s ease-in-out infinite alternate}
-    .cf-sky canvas:nth-child(2){animation:cf-tide 18s ease-in-out infinite alternate}
-    .cf-sky canvas:nth-child(3){animation:cf-tide 26s ease-in-out -12s infinite alternate-reverse}
-    @keyframes cf-float{from{transform:translate(-.7%,1%);opacity:.88}to{transform:translate(.8%,-1%);opacity:1}}
-    @keyframes cf-tide{from{transform:translate(-1%,-1.4%) rotate(-.7deg);opacity:.98}to{transform:translate(1%,1.7%) rotate(.8deg);opacity:.83}}
-    body.timing #atmo canvas{animation-play-state:paused}
+    .cf-sky canvas{position:absolute;pointer-events:none;display:block;inset:-7%;width:114%;height:114%;max-width:none;opacity:.55}
   `;
   document.head.append(styles);
   const key = 'cubeflow.sky.v1';
   const colors = { Lavender: 0, Ocean: -48, Mint: -99, Rose: 76, Amber: 146, Slate: null };
-  const designs = ['Ribbons', 'Stars', 'Grid', 'Gradient'];
-  const motions = ['Drift', 'Breathe', 'Zoom', 'Still'];
+  const designs = ['Ribbons', 'Stars', 'Grid', 'Gradient', 'Aurora'];
+  const motions = ['Drift', 'Orbit', 'Wave', 'Breathe', 'Zoom', 'Still'];
+  const speeds = ['Slow', 'Normal', 'Fast'];
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+  const theme = mono => document.documentElement.classList.toggle('monochrome', !!mono);
+  theme(saved.monochrome);
   function paint(el, prefs) {
     const hue = colors[prefs.color];
     el.classList.add('cf-sky');
     el.style.filter = hue === null ? 'grayscale(1)' : hue ? 'hue-rotate(' + hue + 'deg)' : '';
-    el.dataset.design = prefs.design;
-    el.dataset.motion = prefs.motion;
+    el.dataset.design = prefs.design || 'Ribbons';
+    el.dataset.motion = prefs.motion || 'Drift';
+    el.dataset.speed = prefs.speed || 'Normal';
   }
   function settings(host) {
+    const appearance = document.createElement('div');
+    appearance.className = 'sky-theme';
+    appearance.innerHTML = '<label><input id="sky-mono" type="checkbox">Black &amp; white dark mode</label><small>Cube stickers keep their original colors.</small>';
+    host.prepend(appearance);
+    const mono = appearance.querySelector('input');
+    mono.checked = !!saved.monochrome;
+    host.closest('dialog').addEventListener('close', () => theme(saved.monochrome), {once:true});
     const panel = document.createElement('div');
     panel.className = 'sky-settings';
     panel.innerHTML = '<div class="sky-preview"><div></div><span>12.34</span></div><div class="opt-row"></div>';
@@ -6374,25 +7029,35 @@ window.Statistics = (() => {
       preview.append(copy);
     }
     preview.setAttribute('aria-hidden', 'true');
-    const prefs = {};
-    for (const [name, choices] of Object.entries({ Color: Object.keys(colors), Design: designs, Motion: motions })) {
+    const prefs = {}, fields = {};
+    function refresh() {
+      fields.color.disabled = mono.checked;
+      fields.speed.disabled = prefs.motion === 'Still';
+      theme(mono.checked);
+      paint(preview, prefs);
+    }
+    for (const [name, choices] of Object.entries({ Color: Object.keys(colors), Design: designs, Motion: motions, Speed: speeds })) {
       const id = name.toLowerCase();
       const label = document.createElement('label');
       const select = document.createElement('select');
-      for (const choice of choices) select.add(new Option(choice, choice, false, saved[id] === choice));
+      const initial = saved[id] ?? (id === 'speed' ? 'Normal' : choices[0]);
+      for (const choice of choices) select.add(new Option(choice, choice, false, initial === choice));
+      fields[id] = select;
       prefs[id] = select.value;
       select.name = id;
-      select.onchange = () => { prefs[id] = select.value; paint(preview, prefs); };
+      select.onchange = () => { prefs[id] = select.value; refresh(); };
       label.append(name, select);
       panel.querySelector('.opt-row').append(label);
     }
-    paint(preview, prefs);
+    mono.onchange = refresh;
+    refresh();
   }
   function save() {
     const fields = document.querySelectorAll('#wall-settings .sky-settings select');
     if (!fields.length) return;
     saved = Object.fromEntries(Array.from(fields, field => [field.name, field.value]));
-    try { localStorage.setItem(key, JSON.stringify(saved)); } catch {}
+    saved.monochrome = document.getElementById('sky-mono').checked;
+    try { localStorage.setItem(key, JSON.stringify(saved)); } catch { toast('Appearance settings will last for this visit only.'); }
     const el = document.getElementById('atmo');
     if (el) paint(el, saved);
   }
@@ -7024,11 +7689,33 @@ const Timer = (() => {
     lastWire = 0,
     warning = 0,
     wake;
+  const sessionKey = () => timerEvent + '/' + Solves.session(timerEvent).id;
+  const simulation = () => !Competition.inProgress() && Solves.session(timerEvent).kind === 'sim';
+  const multiphase = () => !Competition.inProgress() && Solves.session(timerEvent).kind === 'multi' && [3,'333oh'].includes(timerEvent);
   const cache = {};
+  const trails = new Map();
+  function trail() {
+    const key = sessionKey();
+    if (!trails.has(key)) {
+      const items = Solves.rows(timerEvent).slice(-50).map(row => row.scramble).filter(Boolean);
+      trails.set(key, { items, index: items.length - 1 });
+    }
+    return trails.get(key);
+  }
+  function browse(step) {
+    if (Competition.inProgress()) return;
+    const list = trail();
+    const next = list.index + step;
+    if (next < 0) return;
+    if (next >= list.items.length) return fresh();
+    ticket++;
+    list.index = next;
+    showScramble(list.items[next]);
+  }
   const busy = () => stage !== 'idle';
-  const wire = () => db.timerInput === 'wired';
+  const wire = () => !multiphase() && db.timerInput === 'wired';
   const canSplit = () => !wire() && [3,'333oh'].includes(timerEvent);
-  const splitting = () => canSplit() && db.cfop;
+  const splitting = () => canSplit() && (multiphase() || db.cfop);
   let splits = [];
   function showSplits(parts = []) {
     const strip = $('#cfop');
@@ -7081,7 +7768,7 @@ const Timer = (() => {
     h.textContent = v;
     if (v.includes('space')) h.innerHTML = v.replace('space', '<kbd>Space</kbd>');
   }
-  const useInspection = () => (db.inspect || Competition.inspection()) && !eventInfo(timerEvent).blind;
+  const useInspection = () => (db.inspect || Competition.inspection() || simulation()) && !eventInfo(timerEvent).blind;
   function message() {
     if (!scramble) return 'Preparing scramble…';
     if (wire())
@@ -7124,26 +7811,39 @@ const Timer = (() => {
   }
   function showScramble(value) {
     scramble = value;
-    cache[timerEvent] = Competition.fixed() ? '' : value;
+    if (!Competition.inProgress()) cache[sessionKey()] = value;
     $('#notation').textContent = value;
     animate($('#notation'));
     animate($('#net'));
     $('#net').innerHTML = net(value);
+    $('[data-t="previous"]').disabled = Competition.inProgress() || trail().index < 1;
+    $('[data-t="skip"]').disabled = Competition.inProgress();
     hint(message());
   }
   async function fresh() {
     const id = ++ticket;
-    cache[timerEvent] = '';
+    const list = Competition.inProgress() ? null : trail();
+    $('[data-t="previous"]').disabled = true;
+    $('[data-t="skip"]').disabled = true;
+    if (list) cache[sessionKey()] = '';
     scramble = '';
     $('#notation').textContent = 'Preparing scramble…';
     $('#net').replaceChildren();
     hint(message());
     try {
       const seq = Competition.fixed() || await eventScramble(timerEvent);
-      if (id === ticket && shown()) showScramble(seq);
+      if (id === ticket && shown()) {
+        if (list) {
+          list.items.splice(list.index + 1, Infinity, seq);
+          if (list.items.length > 100) list.items.shift();
+          list.index = list.items.length - 1;
+        }
+        showScramble(seq);
+      }
     } catch {
       if (id === ticket && shown()) {
         $('#notation').textContent = 'Scramble unavailable';
+        $('[data-t="skip"]').disabled = Competition.inProgress();
         hint('Use the next button to retry');
       }
     }
@@ -7174,8 +7874,8 @@ const Timer = (() => {
     const tools = fold(
       'tools',
       icon('filter') + 'Tools',
-      `<button data-t="inspect" ${info.blind || Competition.inspection() ? 'disabled' : ''} aria-pressed="${!!useInspection()}">${icon('timer')} Inspection <i></i></button>
-      ${canSplit() ? `<button data-t="cfop" aria-pressed="${!!db.cfop}">${icon('layers')}CFOP splits <i></i></button>` : ''}
+      `<button data-t="inspect" ${info.blind || Competition.inspection() || simulation() ? 'disabled' : ''} aria-pressed="${!!useInspection()}">${icon('timer')} Inspection <i></i></button>
+      ${canSplit() ? `<button data-t="cfop" ${multiphase() ? 'disabled' : ''} aria-pressed="${!!splitting()}">${icon('layers')}CFOP splits <i></i></button>` : ''}
       <button data-t="manual">${icon('enter')}Manual entry</button><button data-act="settings">${icon('settings')}Timer settings</button>`,
       'up',
     );
@@ -7183,22 +7883,25 @@ const Timer = (() => {
       <div id="atmo"></div><div id="wallpaper"></div>
       <div class="time-stage">
         <section class="scramble-block">
-          <div class="scramble-top">${icon('shuffle')} Scramble <span></span>${control('copy', 'Copy scramble')}${control('skip', 'New scramble', 'refresh')}</div>
+          <div class="scramble-top">${control('previous', 'Previous scramble', 'left')} Scramble ${control('skip', 'Next scramble', 'right')}<span></span>${control('copy', 'Copy scramble')}</div>
           <div id="notation"></div>
+          <div id="sessionRound" role="status"></div>
         </section>
         <div class="clock-area">
           <div id="touchZone" tabindex="0" role="button" aria-label="Hold and release to start the timer. Press again to stop.">
-            <div id="readout"></div><div id="timerHint"></div>
+            <div id="readout"></div><div id="focusStats"></div><div id="timerHint"></div>
             <div id="cfop" hidden></div>
           </div>
           <div class="timer-results" id="lastActions"></div>
+          <div class="timer-results" id="quickSolve" role="group" aria-label="Last solve"></div>
+          <button data-t="cancel-inspection">Cancel inspection</button>
         </div>
         <div class="time-tools">
           <button data-t="sessions">${icon('layers')}<span id="sessionName"></span>${icon('down')}</button>
           ${tools}
           ${control('expand', 'Fullscreen')}
         </div>
-        <aside id="focusFive" aria-label="Last five solves"></aside>
+        <aside id="focusFive" aria-label="Session solves"></aside>
       </div>
       ${wire() ? '<div id="wirebar"><button class="primary" data-t="wire">Connect Stackmat</button><span role="status" id="wirestate">Wired audio · reset the timer after connecting</span></div>' : ''}
       <div class="time-cards">
@@ -7221,25 +7924,76 @@ const Timer = (() => {
     window.Atmosphere?.mount($('#atmo'));
     Wallpaper.apply($('#wallpaper'));
     const zone = $('#touchZone');
+    let swipe;
     zone.onpointerdown = (e) => {
       if (e.foldDismissed) return;
       if (e.button !== 0 || !e.isPrimary) return;
       e.preventDefault();
+      swipe = e.pointerType === 'touch' && !busy() && !Competition.inProgress()
+        ? { x: e.clientX, y: e.clientY, id: zone.dataset.solve } : null;
       zone.setPointerCapture(e.pointerId);
       press(e, e.pointerId);
     };
-    zone.onpointerup = (e) => release(e, e.pointerId);
+    zone.onpointerup = (e) => {
+      if (!e.isPrimary) return;
+      if (swipe?.id && Solves.swipedLeft(swipe, e) && stage !== 'running') {
+        cancel();
+        Solves.deleteById(timerEvent, swipe.id);
+      } else release(e, e.pointerId);
+      swipe = null;
+    };
     zone.onpointercancel = (e) => {
+      if (e.isPrimary) swipe = null;
       if (held === e.pointerId) cancel();
     };
     zone.oncontextmenu = (e) => e.preventDefault();
     $('#timerApp').onclick = click;
     TimerLook.mount();
-    TimerRecords.mount();
+    if (!simulation()) TimerRecords.mount();
     update();
     if (Competition.fixed()) showScramble(Competition.fixed());
-    else if (cache[timerEvent]) showScramble(cache[timerEvent]);
+    else if (!Competition.inProgress() && cache[sessionKey()]) showScramble(cache[sessionKey()]);
     else fresh();
+  }
+  function roundStats(list) {
+    const completed = Math.floor(list.length / 5);
+    const end = completed * 5;
+    const last = completed ? Solves.avg(list.slice(end-5, end), 5) : '—';
+    const target = Solves.duration(Solves.session(timerEvent).target);
+    return { completed, attempt:list.length%5+1, last, target };
+  }
+  function fullscreenStats(list) {
+    const sim = simulation();
+    const scores = list.map(Solves.score);
+    const finishes = scores.filter(Number.isFinite);
+    const mean = finishes.length ? Solves.duration(finishes.reduce((a,b)=>a+b,0)/finishes.length) : '—';
+    const change = scores.at(-1) - scores.at(-2);
+    const delta = !Number.isFinite(change) ? '' : change === 0 ? '= 0.00' :
+      (change < 0 ? '−' : '+') + Solves.duration(Math.abs(change));
+    $('#focusStats').innerHTML =
+      (delta ? `<strong class="${change < 0 ? 'faster' : change > 0 ? 'slower' : ''}" aria-label="Change from previous solve">${delta}</strong>` : '') +
+      (sim ? '' : `<div>Ao5 <b>${Solves.avg(list,5)}</b> <i></i> Ao12 <b>${Solves.avg(list,12)}</b></div>`);
+    const panel = $('#focusFive');
+    panel.innerHTML = `<div class="focus-summary"><b>${finishes.length} / ${list.length} solved</b>Mean ${mean}</div>
+      <div class="focus-columns"><span>#</span><span>Time</span><span>Ao5</span><span>${sim ? 'Round' : 'Ao12'}</span></div>
+      <div class="focus-list">${list.length ? '' : 'No solves yet'}</div>`;
+    const rows = panel.querySelector('.focus-list');
+    let end = list.length;
+    function appendRows() {
+      const start = Math.max(0, end - 40);
+      let html = '';
+      for (; end > start; end--) {
+        const r = list[end-1];
+        const windowRows = list.slice(Math.max(0,end-12),end);
+        html += `<button data-t="row" data-solve="${r.id}" data-index="${list.length-end}">
+          <small>${end}</small><b>${Solves.format(r)}</b><span>${sim && end%5 ? '—' : Solves.avg(windowRows,5)}</span><span>${sim ? Math.ceil(end/5) : Solves.avg(windowRows,12)}</span></button>`;
+      }
+      rows.insertAdjacentHTML('beforeend', html);
+    }
+    appendRows();
+    rows.onscroll = () => {
+      if (end && rows.scrollTop + rows.clientHeight >= rows.scrollHeight - 60) appendRows();
+    };
   }
   function update() {
     if (!shown()) return;
@@ -7254,22 +8008,34 @@ const Timer = (() => {
           .reverse()
           .map(
             (r, i) =>
-              `<button data-t="row" data-index="${i}"><small>#${list.length - i}</small><b>${Solves.format(r)}</b><span>${new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>${icon('right')}</button>`,
+              `<button data-t="row" data-solve="${r.id}" data-index="${i}"><small>#${list.length - i}</small><b>${Solves.format(r)}</b><span>${new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>${icon('right')}</button>`,
           )
           .join('')
       : `<div class="no-times">${icon('timer')}<strong>No solves yet</strong><span>Start the timer to log your first solve.</span></div>`;
-    $('#focusFive').innerHTML =
-      `<div class="time-head">Latest 5 <strong>${eventAverage(timerEvent)} ${Solves.avg(list, count)}</strong></div>` + $('#latest').innerHTML;
+    if (document.body.classList.contains('focus-timer')) fullscreenStats(list);
     const best = list.reduce(
       (a, x) => (x.penalty < 0 ? a : !a || x.ms + x.penalty < a.ms + a.penalty ? x : a),
       null,
     );
+    const round = simulation() ? roundStats(list) : null;
+    $('#sessionRound').innerHTML = round ? `
+      <strong>Round ${round.completed+1} · ${round.attempt}/5</strong>
+      <span>Target <b>${round.target}</b></span>
+      <span>Last Ao5 <b>${round.last}</b></span>` : '';
+    const metrics = round ? [['Last Ao5',round.last],['Target',round.target],['Rounds',round.completed]] :
+      [count, 12, 100].map((n) => [n === 3 ? 'Mo3' : 'Ao' + n, Solves.avg(list, n)]);
     $('#totals').innerHTML = [
       ['Best', best ? Solves.format(best) : '—'],
-      ...[count, 12, 100].map((n) => [n === 3 ? 'Mo3' : 'Ao' + n, Solves.avg(list, n)]),
+      ...metrics,
     ]
       .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`)
       .join('');
+    $('#touchZone').dataset.solve = last?.id || '';
+    const disabled = last ? '' : 'disabled';
+    $('#quickSolve').innerHTML = `
+      <button data-t="plus" ${disabled} aria-pressed="${last?.penalty === 2000}">+2</button>
+      <button data-t="dnf" ${disabled} aria-pressed="${last?.penalty === -1}">DNF</button>
+      <button data-t="delete" ${disabled}>Delete</button>`;
     $('#lastActions').innerHTML = last
       ? fold(
           'solve',
@@ -7304,6 +8070,7 @@ const Timer = (() => {
   function fullscreen(on, native = true) {
     closeFolds();
     document.body.classList.toggle('focus-timer', on);
+    if (on) fullscreenStats(Solves.rows(timerEvent));
     document.querySelector('header').inert = on || busy();
     const expand = $('[data-t="expand"]');
     if (expand) {
@@ -7448,7 +8215,7 @@ const Timer = (() => {
     penalty = 0;
     const used = scramble;
     phase('idle');
-    cache[timerEvent] = '';
+    if (!Competition.inProgress()) cache[sessionKey()] = '';
     if (!Competition.canRecord()) return;
     const attempt = Solves.add(timerEvent, {
       ms: Math.max(0, Math.floor(ms)),
@@ -7458,7 +8225,7 @@ const Timer = (() => {
       source,
       splits: parts,
     });
-    TimerRecords.finish(timerEvent, attempt);
+    if (!simulation()) TimerRecords.finish(timerEvent, attempt);
     update();
     Battle.finish(timerEvent, attempt);
     animate($('#latest button'));
@@ -7603,6 +8370,7 @@ const Timer = (() => {
   }
   function click(e) {
     const button = e.target.closest('[data-t]');
+    if (button?.dataset.t === 'cancel-inspection' && stage === 'inspection') return cancelInspection();
     if (!button || busy()) return;
     const k = button.dataset.t;
     button.blur();
@@ -7621,7 +8389,9 @@ const Timer = (() => {
       button.setAttribute('aria-pressed', String(useInspection()));
       hint(message());
     }
-    if (k === 'skip') fresh();
+    if (k === 'previous') browse(-1);
+    if (k === 'skip') browse(1);
+    if (k === 'delete') Solves.deleteLatest(timerEvent);
     if (k === 'plus' || k === 'dnf') {
       const r = Solves.rows(timerEvent).at(-1);
       if (r) Solves.togglePenalty(timerEvent, r.id, k === 'plus' ? 2000 : -1);
@@ -7695,6 +8465,7 @@ const Timer = (() => {
 
   // Compare official rounded results, including +2 and DNF, just as in history.
   function best(size, n) {
+    if (Solves.session(size).kind === 'play') return {seconds: Infinity, display: '—'};
     const rows = Solves.rows(size).filter(r => new Date(r.date).getFullYear() === 2027);
     let seconds = Infinity, display = '—';
     for (let end = n; end <= rows.length; end++) {
@@ -7843,7 +8614,7 @@ const Progression = (() => {
     }
     for(const size of eventIds){
       for(const row of Solves.collection(size).attempts){
-        if(row.penalty<0||day(row.date)>today)continue;
+        if(row.practice||row.penalty<0||day(row.date)>today)continue;
         add(day(row.date),'solves');
         events.add(size);
       }
@@ -8196,7 +8967,23 @@ const Competition = (() => {
       ghost:'Race your fastest or most recent finish from the current session. The race bar tracks your time against the ghost.',
     };
     const host=$('#battle-page');
-    host.innerHTML=`<h1>${title(mode)}</h1>
+    if(mode==='sim'){
+      const sims=Solves.entries(size).filter(g=>g.kind==='sim').sort((a,b)=>Number(b.pinned)-Number(a.pinned));
+      host.innerHTML=`<div class="sim-head"><div><h1>Comp Sim</h1>
+        <p>Five attempts per round. Set a target and track each average separately.</p></div>
+        <button class="primary" id="new-sim">+ New Comp Sim</button></div>
+        ${sims.length?`<h2 class="sim-title">Your sessions</h2><div class="sim-sessions">${sims.map((g,i)=>
+          `<button data-sim="${i}"><span><b>${Solves.clean(g.name)}</b>
+          <small>${eventInfo(g.size).short} · Target ≤ ${duration(g.target)} · ${Math.floor(g.count/5)} rounds complete</small></span>
+          <strong>Attempt ${g.count%5+1}/5 ${icon('right')}</strong></button>`).join('')}</div>`:''}
+        <details class="sim-quick" ${pending||done?'open':''}><summary>Quick simulation · ${info.short}${pending?' · In progress':''}</summary></details>`;
+      host.querySelector('#new-sim').onclick=()=>Solves.sessions(size,true);
+      host.querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>Solves.activate(sims[b.dataset.sim]));
+    }
+    const content=mode==='sim'?host.querySelector('.sim-quick'):host;
+    if(content===host)host.replaceChildren();
+    content.insertAdjacentHTML('beforeend',`
+      ${mode==='sim'?'':`<h1>${title(mode)}</h1>`}
       <p>${mode==='relay'?'2×2 → 3×3 → 4×4':info.name}${r.period?' · '+(mode==='weekly'?'Week of ':'')+r.period:''}</p>
       <section><h2>${done?'Complete':pending?'In progress':'Ready to compete'}</h2><p>${description[mode]}</p>
       ${mode==='ranked'?`<div class="battle-bots">${bots.map((bot,i)=>`<button data-profile="${i}" aria-pressed="${i===r.profile}" ${pending?'disabled':''}>${bot.name}<b>${bot.style}</b></button>`).join('')}</div>
@@ -8209,7 +8996,7 @@ const Competition = (() => {
       ${summary(r)}
       ${rows.length?`<table><thead><tr><th>Event</th><th>You</th>${mode==='ranked'?'<th>'+bots[r.profile].name+'</th><th>Points</th>':mode==='ghost'?'<th>Ghost</th>':''}</tr></thead><tbody>
         ${rows.map(row=>`<tr><td>${eventInfo(row.size).short}</td><td>${format(row)}</td>${mode==='ranked'?`<td>${duration(row.bot)}</td><td>${delta(row)}</td>`:mode==='ghost'?'<td>'+duration(r.target)+'</td>':''}</tr>`).join('')}</tbody></table>`:''}
-      <p>Results are saved locally. Each attempt also appears in Solve history.</p></section>`;
+      <p>Results are saved locally. Each attempt also appears in Solve history.</p></section>`);
     let profile=r.profile;
     function choose(attr,button){
       host.querySelectorAll('[data-'+attr+']').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
@@ -8307,8 +9094,9 @@ const Competition = (() => {
       }
     }
   });
-  return {modes,bots,botTime,show,badge,fixed,inspection,race,canRecord,finish,pause};
+  return {modes,bots,botTime,show,badge,fixed,inspection,race,canRecord,finish,pause,inProgress:()=>!!active};
 })();
+
 
 </script>
     <script>
@@ -9101,7 +9889,10 @@ async function action(a, el) {
       if (page === 'timer') Timer.pauseDevice();
       dialog(
         'Settings',
-        `<div class="t-options"><div id="wall-settings"></div><label>Timer input<select id="timerInput"><option value="keyboard">Keyboard / touch</option><option value="wired">Stackmat G4 / G5 · wired audio</option></select></label><div id="sm-test" hidden></div><div class="opt-row"><label>Hold to start<select id="delay">${[0, 150, 300, 500, 750, 1000].map((n) => `<option value="${n}" ${n === (db.hold ?? 300) ? 'selected' : ''}>${n ? n / 1000 + ' s' : 'Instant'}</option>`).join('')}</select></label><label>Precision<select id="places"><option value="2">0.00</option><option value="3" ${db.places === 3 ? 'selected' : ''}>0.000</option></select></label></div>
+        `<div class="t-options"><div id="wall-settings"></div><label>Timer input<select id="timerInput"><option value="keyboard">Keyboard / touch</option><option value="wired">Stackmat G4 / G5 · wired audio</option></select></label><div id="sm-test" hidden></div><div class="opt-row"><div class="hold-field"><label for="delay">Hold to start</label><div class="hold-stepper">
+<button type="button" id="hold-less" aria-label="Decrease hold time">−</button>
+<select id="delay">${Array.from({length:61},(_,i)=>i*50).map(n=>`<option value="${n}" ${n===(db.hold??300)?'selected':''}>${n ? (n/1000).toFixed(2)+' s' : 'Instant'}</option>`).join('')}</select>
+<button type="button" id="hold-more" aria-label="Increase hold time">+</button></div></div><label>Precision<select id="places"><option value="2">0.00</option><option value="3" ${db.places === 3 ? 'selected' : ''}>0.000</option></select></label></div>
 <label><input type="checkbox" id="inspect" ${db.inspect ? 'checked' : ''}> 15-second inspection (except blindfolded)</label><label><input type="checkbox" id="signals" ${db.signals !== false ? 'checked' : ''}> Inspection sounds at 8 and 12 seconds</label><div id="timer-audio"></div><label><input type="checkbox" id="blind" ${db.blind ? 'checked' : ''}> Hide time while solving</label>
 <label><input type="checkbox" id="cfop-mode" ${db.cfop ? 'checked' : ''}> CFOP splits · 3×3 and One-Handed</label>
 <p>Keyboard or touch only. Press Space or tap after Cross, F2L, OLL and PLL. The fourth press stops the timer.</p>
@@ -9111,6 +9902,16 @@ async function action(a, el) {
       Atmosphere.settings($('#wall-settings'));
       TimerAudio.settings($('#timer-audio'));
       TimerLook.settings($('#timer-look'));
+      const delay = $('#delay');
+      const adjustHold = (step) => {
+        delay.selectedIndex = Math.min(delay.length - 1, Math.max(0, delay.selectedIndex + step));
+        $('#hold-less').disabled = delay.selectedIndex === 0;
+        $('#hold-more').disabled = delay.selectedIndex === delay.length - 1;
+      };
+      $('#hold-less').onclick = () => adjustHold(-1);
+      $('#hold-more').onclick = () => adjustHold(1);
+      delay.onchange = () => adjustHold(0);
+      adjustHold(0);
       const selector = $('#timerInput'),
         test = $('#sm-test');
       selector.value = db.timerInput || 'keyboard';
