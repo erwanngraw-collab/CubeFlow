@@ -1,0 +1,23 @@
+#timer-audio {
+  display: grid;
+  gap: 10px;
+}
+#timer-audio small {
+  color: var(--muted);
+  line-height: 1.4;
+}
+#timer-audio label:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#timer-audio #metronomeBpm {
+  width: 85px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: inherit;
+  background: var(--bg);
+  padding: 8px;
+}
+#timer-audio label:has(:disabled) { opacity: 0.6; }

@@ -1,0 +1,74 @@
+#nextAo5:not([hidden]) {
+  display: block;
+  margin-top: 4px;
+  color: var(--lime);
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#nextAo5 input {
+  width: 5.3em;
+  margin: 3px 2px 0;
+  padding: 3px;
+  color: white;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#sessionPB {
+  position: fixed;
+  z-index: 30;
+  bottom: 5vh;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: 92vw;
+  pointer-events: none;
+  padding: 12px 20px;
+  border-radius: 24px;
+  border: 1px solid #c8b4ff88;
+  background: #211939eb;
+  box-shadow: 0 5px 28px #8a57ff44;
+  backdrop-filter: blur(14px);
+  text-align: center;
+  color: var(--lime);
+  font-weight: 650;
+}
+.timing #sessionPB { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #sessionPB { animation: record-rise 3.4s ease both; }
+  #timerApp[data-phase="idle"]:has(#sessionPB) #readout {
+    animation: record-glow 1.5s ease-out;
+  }
+  #sessionPB::before, #sessionPB::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 5px;
+    height: 8px;
+    border-radius: 2px;
+    background: #c8b4ff;
+    box-shadow: -34px -18px #a6ffdb, 42px 20px #ffbbd7,
+      -70px 14px #ffda89, 88px -23px #cebaff, 4px -40px #ffe4aa;
+    animation: record-confetti 1.25s ease-out both;
+  }
+  #sessionPB::after { animation-delay: .1s; animation-name: record-scatter; }
+  @keyframes record-confetti {
+    0% { transform: scale(0); }
+    50% { opacity: 1; transform: translate(-24px,-76px) rotate(24deg); }
+    100% { opacity: 0; transform: translate(-42px,-48px) rotate(43deg); }
+  }
+  @keyframes record-scatter {
+    0% { transform: scale(0); }
+    50% { opacity: 1; transform: translate(24px,-84px) rotate(-33deg); }
+    100% { opacity: 0; transform: translate(42px,-52px) rotate(-54deg); }
+  }
+  @keyframes record-glow {
+    30% { text-shadow: 0 0 32px #c8b4ffad; color: #e1d4ff; }
+  }
+  @keyframes record-rise {
+    0%, 100% { opacity: 0; transform: translateY(12px); }
+    9%, 90% { opacity: 1; transform: none; }
+  }
+}

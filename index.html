@@ -1,0 +1,2564 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#100e21" />
+    <title>Cubeflow · Timer</title>
+    <link rel="stylesheet" href="style.css">
+  <!--
+Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION AND CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
+    <link rel="stylesheet" href="backgrounds.css">
+    <link rel="stylesheet" href="goals.css">
+    <link rel="stylesheet" href="progression.css">
+    <link rel="stylesheet" href="battle.css">
+    <link rel="stylesheet" href="records.css">
+    <link rel="stylesheet" href="timer-audio.css">
+    <link rel="stylesheet" href="timer-look.css">
+    <link rel="stylesheet" href="statistics.css">
+    <link rel="stylesheet" href="training.css">
+    <link rel="stylesheet" href="layout.css">
+</head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#timer" aria-label="Cubeflow home"
+          ><svg viewBox="0 0 40 44" width="36" aria-hidden="true">
+          <defs>
+            <path id="brand-face" d="M0 0H30V30H0Z M10 0V30 M20 0V30 M0 10H30 M0 20H30"/>
+          </defs>
+          <g stroke="#100D20" stroke-width="1.9" stroke-linejoin="round">
+            <use href="#brand-face" fill="#E4DBFF" transform="matrix(.6 .34 -.6 .34 20 1.6)"/>
+            <use href="#brand-face" fill="#B89AFF" transform="matrix(.6 .34 0 .68 2 11.8)"/>
+            <use href="#brand-face" fill="#8661F8" transform="matrix(.6 -.34 0 .68 20 22)"/>
+          </g>
+        </svg>Cubeflow</a
+        >
+        <nav id="nav"></nav>
+        <div id="tools"></div>
+      </div>
+    </header>
+    <main class="wrap" id="main"></main>
+    <dialog id="modal"></dialog>
+    <div id="toast" role="status"></div>
+    <script>
+// Factual sequences cross-checked against cubingapp.com/algorithms/{PLL,OLL,F2L}.
+window.CASES = [
+  {"id": "PLL-Aa", "set": "PLL", "name": "Aa Perm", "group": "Adjacent corners", "algs": ["x R' U R' D2 R U' R' D2 R2 x'"]},
+  {"id": "PLL-Ab", "set": "PLL", "name": "Ab Perm", "group": "Adjacent corners", "algs": ["x R2 D2 R U R' D2 R U' R x'"]},
+  {"id": "PLL-E", "set": "PLL", "name": "E Perm", "group": "Diagonal corners", "algs": ["x' R U' R' D R U R' D' R U R' D R U' R' D' x", "R' U' R' D' R U' R' D R U R' D' R U R' D R2"]},
+  {"id": "PLL-F", "set": "PLL", "name": "F Perm", "group": "Adjacent corners", "algs": ["R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R"]},
+  {"id": "PLL-Ga", "set": "PLL", "name": "Ga Perm", "group": "G perms", "algs": ["R2 U R' U R' U' R U' R2 D U' R' U R D'"]},
+  {"id": "PLL-Gb", "set": "PLL", "name": "Gb Perm", "group": "G perms", "algs": ["R' U' R U D' R2 U R' U R U' R U' R2 D"]},
+  {"id": "PLL-Gc", "set": "PLL", "name": "Gc Perm", "group": "G perms", "algs": ["R2 F2 R U2 R U2 R' F R U R' U' R' F R2", "U2 R2 U' R U' R U R' U R2 D' U R U' R' D U"]},
+  {"id": "PLL-Gd", "set": "PLL", "name": "Gd Perm", "group": "G perms", "algs": ["R U R' U' D R2 U' R U' R' U R' U R2 D'"]},
+  {"id": "PLL-H", "set": "PLL", "name": "H Perm", "group": "Edges only", "algs": ["M2 U' M2 U2 M2 U' M2", "U' M2 U2 M2 U M2 U2 M2", "U' M2 U M2 U M2 U M2 U M2 U M2"]},
+  {"id": "PLL-Ja", "set": "PLL", "name": "Ja Perm", "group": "Adjacent corners", "algs": ["x R2 F R F' R U2 r' U r U2 x'", "U2 L' U' L F L' U' L U L F' L2 U L U'", "U' R' U L' U2 R U' R' U2 R L", "R' U2 R U R' U2 L U' R U L'"]},
+  {"id": "PLL-Jb", "set": "PLL", "name": "Jb Perm", "group": "Adjacent corners", "algs": ["R U R' F' R U R' U' R' F R2 U' R' U'"]},
+  {"id": "PLL-Na", "set": "PLL", "name": "Na Perm", "group": "Diagonal corners", "algs": ["R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'", "F' R U R' U' R' F R2 F U' R' U' R U F' R'", "R F U' R' U R U F' R2 F' R U R U' R' F", "U2 r' D r U2 r' D r U2 r' D r U2 r' D r U2 r' D r"]},
+  {"id": "PLL-Nb", "set": "PLL", "name": "Nb Perm", "group": "Diagonal corners", "algs": ["r' D' F r U' r' F' D r2 U r' U' r' F r F'", "R' U R U' R' F' U' F R U R' F R' F' R U' R", "U' R' U L' U2 R U' L R' U L' U2 R U' L"]},
+  {"id": "PLL-Ra", "set": "PLL", "name": "Ra Perm", "group": "Adjacent corners", "algs": ["R U' R' U' R U R D R' U' R D' R' U2 R' U'", "R U R' F' R U2 R' U2 R' F R U R U2 R' U'"]},
+  {"id": "PLL-Rb", "set": "PLL", "name": "Rb Perm", "group": "Adjacent corners", "algs": ["R' U2 R U2 R' F R U R' U' R' F' R2"]},
+  {"id": "PLL-T", "set": "PLL", "name": "T Perm", "group": "Adjacent corners", "algs": ["R U R' U' R' F R2 U' R' U' R U R' F'"]},
+  {"id": "PLL-Ua", "set": "PLL", "name": "Ua Perm", "group": "Edges only", "algs": ["M2 U M U2 M' U M2", "R U' R U R U R U' R' U' R2", "U2 R U R' U R' U' R2 U' R' U R' U R", "L U L' U' R' U' R U2 L U' L' U' R' U R", "U2 R U R' U' L' U' L U2 R U' R' U' L' U L U2", "L2 U' L' U' L U L U L U' L", "U' R2 U' S' U2 S U' R2 U", "U2 M2 U M' U2 M U M2 U2"]},
+  {"id": "PLL-Ub", "set": "PLL", "name": "Ub Perm", "group": "Edges only", "algs": ["M2 U' M U2 M' U' M2", "R2 U R U R' U' R' U' R' U R'", "U2 R' U R' U' R' U' R' U R U R2 U2"]},
+  {"id": "PLL-V", "set": "PLL", "name": "V Perm", "group": "Diagonal corners", "algs": ["R' U R' U' R D' R' D R' U D' R2 U' R2 D R2", "R' U R' U' y R' F' R2 U' R' U R' F R F y'"]},
+  {"id": "PLL-Y", "set": "PLL", "name": "Y Perm", "group": "Diagonal corners", "algs": ["F R U' R' U' R U R' F' R U R' U' R' F R F'", "F R' F R2 U' R' U' R U R' F' R U R' U' F'"]},
+  {"id": "PLL-Z", "set": "PLL", "name": "Z Perm", "group": "Edges only", "algs": ["M2 U' M2 U' M' U2 M2 U2 M' U2", "U M' U' M2 U' M2 U' M' U2 M2"]},
+  {"id": "OLL-1", "set": "OLL", "name": "OLL 1", "group": "Dot", "algs": ["R U2 R2 F R F' U2 R' F R F'", "U R U' R2 D' r U' r' D R2 U R'"]},
+  {"id": "OLL-2", "set": "OLL", "name": "OLL 2", "group": "Dot", "algs": ["r U r' U2 R U2 R' U2 r U' r'", "U2 R U' R2 D' r U r' D R2 U R'", "U' F R U R' U' S R U R' U' f'"]},
+  {"id": "OLL-3", "set": "OLL", "name": "OLL 3", "group": "Dot", "algs": ["R' F2 R2 U2 R' F R U2 R2 F2 R", "U2 f R U R' U' f' U' F R U R' U' F'", "U' r' R2 U R' U r U2 r' U M'"]},
+  {"id": "OLL-4", "set": "OLL", "name": "OLL 4", "group": "Dot", "algs": ["R' F2 R2 U2 R' F' R U2 R2 F2 R", "f R U R' U' f' U F R U R' U' F'", "U M U' r U2 r' U' R U' R' M'"]},
+  {"id": "OLL-5", "set": "OLL", "name": "OLL 5", "group": "Square", "algs": ["r' U2 R U R' U r"]},
+  {"id": "OLL-6", "set": "OLL", "name": "OLL 6", "group": "Square", "algs": ["r U2 R' U' R U' r'"]},
+  {"id": "OLL-7", "set": "OLL", "name": "OLL 7", "group": "Lightning", "algs": ["r U R' U R U2 r'"]},
+  {"id": "OLL-8", "set": "OLL", "name": "OLL 8", "group": "Lightning", "algs": ["r' U' R U' R' U2 r"]},
+  {"id": "OLL-9", "set": "OLL", "name": "OLL 9", "group": "Fish", "algs": ["R U R' U' R' F R2 U R' U' F'", "U' R U2 R' U' S' R U' R' S", "U F' U' F r U' r' U r U r'"]},
+  {"id": "OLL-10", "set": "OLL", "name": "OLL 10", "group": "Fish", "algs": ["R U R' U R' F R F' R U2 R'", "U F U F' R' F R U' R' F' R"]},
+  {"id": "OLL-11", "set": "OLL", "name": "OLL 11", "group": "Lightning", "algs": ["S R U R' U R U2 R' U2 S'", "r' R2 U R' U R U2 R' U M'"]},
+  {"id": "OLL-12", "set": "OLL", "name": "OLL 12", "group": "Lightning", "algs": ["S R' U' R U' R' U2 R U2 S'", "r R2 U' R U' R' U2 R U' M", "U F R U R' U' F' U F R U R' U' F'"]},
+  {"id": "OLL-13", "set": "OLL", "name": "OLL 13", "group": "Knight", "algs": ["F U R U' R2 F' R U R U' R'", "F U R U2 R' U' R U R' F'"]},
+  {"id": "OLL-14", "set": "OLL", "name": "OLL 14", "group": "Knight", "algs": ["R' F R U R' F' R F U' F'"]},
+  {"id": "OLL-15", "set": "OLL", "name": "OLL 15", "group": "Knight", "algs": ["l' U' l L' U' L U l' U l"]},
+  {"id": "OLL-16", "set": "OLL", "name": "OLL 16", "group": "Knight", "algs": ["r U r' R U R' U' r U' r'"]},
+  {"id": "OLL-17", "set": "OLL", "name": "OLL 17", "group": "Dot", "algs": ["F R' F' R U S' R U' R' S", "F R' F' R2 r' U R U' R' U' M'", "U2 R U R' U R' F R F' U2 R' F R F'", "U F' r U r' U' S r' F r S'"]},
+  {"id": "OLL-18", "set": "OLL", "name": "OLL 18", "group": "Dot", "algs": ["R U2 R2 F R F' U2 M' U R U' r'", "U' r U R' U R U2 r2 U' R U' R' U2 r"]},
+  {"id": "OLL-19", "set": "OLL", "name": "OLL 19", "group": "Dot", "algs": ["S' R U R' S U' R' F R F'", "U' R' U2 F R U R' U' F2 U2 F R", "U r U2 R' U' R U' r2 U2 R U R' U r"]},
+  {"id": "OLL-20", "set": "OLL", "name": "OLL 20", "group": "Dot", "algs": ["S R' U' R U R U R U' R' S'", "r U R' U' M2 U R U' R' U' M'"]},
+  {"id": "OLL-21", "set": "OLL", "name": "OLL 21 · H", "group": "Edges oriented", "algs": ["R U R' U R U' R' U R U2 R'", "U R U2 R' U' R U R' U' R U' R'", "U F R U R' U' R U R' U' R U R' U' F'"]},
+  {"id": "OLL-22", "set": "OLL", "name": "OLL 22 · Pi", "group": "Edges oriented", "algs": ["R U2 R2 U' R2 U' R2 U2 R"]},
+  {"id": "OLL-23", "set": "OLL", "name": "OLL 23 · Headlights", "group": "Edges oriented", "algs": ["R2 D R' U2 R D' R' U2 R'"]},
+  {"id": "OLL-24", "set": "OLL", "name": "OLL 24 · Chameleon", "group": "Edges oriented", "algs": ["r U R' U' r' F R F'"]},
+  {"id": "OLL-25", "set": "OLL", "name": "OLL 25 · Bowtie", "group": "Edges oriented", "algs": ["F' r U R' U' r' F R"]},
+  {"id": "OLL-26", "set": "OLL", "name": "OLL 26 · Anti-Sune", "group": "Edges oriented", "algs": ["R U2 R' U' R U' R'"]},
+  {"id": "OLL-27", "set": "OLL", "name": "OLL 27 · Sune", "group": "Edges oriented", "algs": ["R U R' U R U2 R'"]},
+  {"id": "OLL-28", "set": "OLL", "name": "OLL 28", "group": "Corners oriented", "algs": ["R' F R S R' F' R S'", "U' M' U' M U2 M' U' M", "r U R' U' M U R U' R'"]},
+  {"id": "OLL-29", "set": "OLL", "name": "OLL 29", "group": "Awkward", "algs": ["r2 D' r U r' D r2 U' r' U' r"]},
+  {"id": "OLL-30", "set": "OLL", "name": "OLL 30", "group": "Awkward", "algs": ["r' D' r U' r' D r2 U' r' U r U r'", "U' F R' F R2 U' R' U' R U R' F2", "U' F U R U2 R' U' R U2 R' U' F'"]},
+  {"id": "OLL-31", "set": "OLL", "name": "OLL 31", "group": "P shape", "algs": ["R' U' F U R U' R' F' R", "U' F R' F' R U R U R' U' R U' R'"]},
+  {"id": "OLL-32", "set": "OLL", "name": "OLL 32", "group": "P shape", "algs": ["S R U R' U' R' F R f'", "U2 L U F' U' L' U L F L'"]},
+  {"id": "OLL-33", "set": "OLL", "name": "OLL 33", "group": "T shape", "algs": ["R U R' U' R' F R F'"]},
+  {"id": "OLL-34", "set": "OLL", "name": "OLL 34", "group": "C shape", "algs": ["f R f' U' r' U' R U M'", "U R U R2 U' R' F R U R U' F'", "U' F R U R' U' R' F' r U R U' r'"]},
+  {"id": "OLL-35", "set": "OLL", "name": "OLL 35", "group": "Fish", "algs": ["R U2 R2 F R F' R U2 R'"]},
+  {"id": "OLL-36", "set": "OLL", "name": "OLL 36", "group": "W shape", "algs": ["R U R' F' R U R' U' R' F R U' R' F R F'", "R' F' U' F2 U R U' R' F' R", "U' R U R2 F' U' F U R2 U2 R'"]},
+  {"id": "OLL-37", "set": "OLL", "name": "OLL 37", "group": "Fish", "algs": ["F R U' R' U' R U R' F'", "F R' F' R U R U' R'"]},
+  {"id": "OLL-38", "set": "OLL", "name": "OLL 38", "group": "W shape", "algs": ["R U R' U R U' R' U' R' F R F'", "U F R U' R' S U' R U R' f'"]},
+  {"id": "OLL-39", "set": "OLL", "name": "OLL 39", "group": "Lightning", "algs": ["f' r U r' U' r' F r S", "U2 L F' L' U' L U F U' L'", "R U R' F' U' F U R U2 R'"]},
+  {"id": "OLL-40", "set": "OLL", "name": "OLL 40", "group": "Lightning", "algs": ["R' F R U R' U' F' U R", "U2 f R' F' R U R U' R' S'"]},
+  {"id": "OLL-41", "set": "OLL", "name": "OLL 41", "group": "Awkward", "algs": ["R U R' U R U2 R' F R U R' U' F'", "F U R2 D R' U' R D' R2 F'"]},
+  {"id": "OLL-42", "set": "OLL", "name": "OLL 42", "group": "Awkward", "algs": ["R' U' R U' R' U2 R F R U R' U' F'"]},
+  {"id": "OLL-43", "set": "OLL", "name": "OLL 43", "group": "P shape", "algs": ["R' U' F' U F R", "U F' U' L' U L F"]},
+  {"id": "OLL-44", "set": "OLL", "name": "OLL 44", "group": "P shape", "algs": ["F U R U' R' F'"]},
+  {"id": "OLL-45", "set": "OLL", "name": "OLL 45", "group": "T shape", "algs": ["F R U R' U' F'"]},
+  {"id": "OLL-46", "set": "OLL", "name": "OLL 46", "group": "C shape", "algs": ["R' U' R' F R F' U R"]},
+  {"id": "OLL-47", "set": "OLL", "name": "OLL 47", "group": "L shape", "algs": ["F' L' U' L U L' U' L U F"]},
+  {"id": "OLL-48", "set": "OLL", "name": "OLL 48", "group": "L shape", "algs": ["F R U R' U' R U R' U' F'"]},
+  {"id": "OLL-49", "set": "OLL", "name": "OLL 49", "group": "L shape", "algs": ["r U' r2 U r2 U r2 U' r"]},
+  {"id": "OLL-50", "set": "OLL", "name": "OLL 50", "group": "L shape", "algs": ["r' U r2 U' r2 U' r2 U r'"]},
+  {"id": "OLL-51", "set": "OLL", "name": "OLL 51", "group": "Line", "algs": ["F U R U' R' U R U' R' F'"]},
+  {"id": "OLL-52", "set": "OLL", "name": "OLL 52", "group": "Line", "algs": ["R' F' U' F U' R U R' U R"]},
+  {"id": "OLL-53", "set": "OLL", "name": "OLL 53", "group": "L shape", "algs": ["r' U' R U' R' U R U' R' U2 r"]},
+  {"id": "OLL-54", "set": "OLL", "name": "OLL 54", "group": "L shape", "algs": ["r U R' U R U' R' U R U2 r'"]},
+  {"id": "OLL-55", "set": "OLL", "name": "OLL 55", "group": "Line", "algs": ["R' F U R U' R2 F' R2 U R' U' R", "U R U2 R2 U' R U' R' U2 F R F'", "R' F R U R U' R2 F' R2 U' R' U R U R'", "F U' R2 D R' U2 R D' R2 U F'"]},
+  {"id": "OLL-56", "set": "OLL", "name": "OLL 56", "group": "Line", "algs": ["r U r' U R U' R' U R U' R' r U' r'", "F R U R' U' R F' r U R' U' r'"]},
+  {"id": "OLL-57", "set": "OLL", "name": "OLL 57", "group": "Corners oriented", "algs": ["S R' F R S' R' F' R", "U R U R' U' M' U R U' r'"]},
+  {"id": "F2L-1", "set": "F2L", "name": "F2L 1", "group": "Basic insert", "algs": ["U R U' R'", "y F' L F L' y'", "y' U f R' f' y", "y2 U L U' L' y2"]},
+  {"id": "F2L-2", "set": "F2L", "name": "F2L 2", "group": "Basic insert", "algs": ["F R' F' R", "y U' L' U L y'", "y' U' R' U R y", "y2 U' f' L f y2"]},
+  {"id": "F2L-3", "set": "F2L", "name": "F2L 3", "group": "Basic insert", "algs": ["F' U' F", "y L' U' L y'", "y' R' U' R y", "y2 f' L' f y2"]},
+  {"id": "F2L-4", "set": "F2L", "name": "F2L 4", "group": "Basic insert", "algs": ["R U R'", "y F U F' y'", "y' f R f' y", "y2 L U L' y2"]},
+  {"id": "F2L-5", "set": "F2L", "name": "F2L 5", "group": "Split", "algs": ["U' R U R' U2 R U' R'", "y U2 F R U R' U2 F' y'", "y' U' R' F R U R' U' F' R y", "y2 U' L U L' U2 L U' L' y2"]},
+  {"id": "F2L-6", "set": "F2L", "name": "F2L 6", "group": "Split", "algs": ["U' r U' R' U R U r'", "y F2 R U R' U' F2 y'", "y' U R' U' R U R' U2 R y", "y2 U' l U' L' U L U l' y2"]},
+  {"id": "F2L-7", "set": "F2L", "name": "F2L 7", "group": "Split", "algs": ["U' R U2 R' U' R U2 R'", "y F U R U2 R' U F' y'", "y' r U2 R2 U' R2 U' r' y", "y2 U' L U2 L' U2 L U' L' y2"]},
+  {"id": "F2L-8", "set": "F2L", "name": "F2L 8", "group": "Split", "algs": ["y' R' U2 R U R' U2 R y", "y L' U2 L U L' U2 L y'", "y2 U' l' U2 L2 U L2 U l y2"]},
+  {"id": "F2L-9", "set": "F2L", "name": "F2L 9", "group": "Split", "algs": ["U' R U' R' U F' U' F", "y U L' U' L U' L' U' L y'", "y' U R' U' R U' R' U' R y"]},
+  {"id": "F2L-10", "set": "F2L", "name": "F2L 10", "group": "Split", "algs": ["U' R U R' U R U R'", "y F U' R U R' U2 F' y'", "y' R2 U' F' U F R2 y", "y2 U' L U L' U L U L' y2"]},
+  {"id": "F2L-11", "set": "F2L", "name": "F2L 11", "group": "Connected", "algs": ["U' R U2 R' U F' U' F", "y L' U L U' L' U L U2 L' U L y'", "y' R' U R U' R' U R U2 R' U R y", "y2 U' L U2 L' U f' L' f y2"]},
+  {"id": "F2L-12", "set": "F2L", "name": "F2L 12", "group": "Connected", "algs": ["R U' R' U R U' R' U2 R U' R'", "y U L' U2 L U' F U F' y'", "y' U R' U2 R U' f R f' y", "y2 L U' L' U L U' L' U2 L U' L' y2"]},
+  {"id": "F2L-13", "set": "F2L", "name": "F2L 13", "group": "Connected", "algs": ["y' U R' U R U' R' U' R y", "y U L' U L U' L' U' L y'"]},
+  {"id": "F2L-14", "set": "F2L", "name": "F2L 14", "group": "Connected", "algs": ["U' R U' R' U R U R'", "y2 U' L U' L' U L U L' y2"]},
+  {"id": "F2L-15", "set": "F2L", "name": "F2L 15", "group": "Connected", "algs": ["R U R' U2 R U' R' U R U' R'", "y L' U L U2 F U F' y'", "y' R' U R U2 f R f' y", "y2 L U L' U2 L U' L' U L U' L' y2"]},
+  {"id": "F2L-16", "set": "F2L", "name": "F2L 16", "group": "Connected", "algs": ["R U' R' U2 F' U' F", "y F U' R U' R' U2 F' y'", "y' R' U' R U2 R' U R U' R' U R y", "y2 L U' L' U2 f' L' f y2"]},
+  {"id": "F2L-17", "set": "F2L", "name": "F2L 17", "group": "Connected", "algs": ["R U2 R' U' R U R'", "y' R' U2 F R U R' U' F' R y", "y2 L U2 L' U' L U L' y2"]},
+  {"id": "F2L-18", "set": "F2L", "name": "F2L 18", "group": "Connected", "algs": ["y' R' U2 R U R' U' R y", "y L' U2 L U L' U' L y'", "y2 L U2 F' L' U' L U F L' y2"]},
+  {"id": "F2L-19", "set": "F2L", "name": "F2L 19", "group": "Split", "algs": ["U R U2 R' U R U' R'", "y' U R' F' U2 F R U R' U' R y", "y2 U L U2 L' U L U' L' y2"]},
+  {"id": "F2L-20", "set": "F2L", "name": "F2L 20", "group": "Split", "algs": ["U' R U' R2 F R F' R U' R'", "y U' L' U2 L U' L' U L y'", "y' U' R' U2 R U' R' U R y"]},
+  {"id": "F2L-21", "set": "F2L", "name": "F2L 21", "group": "Split", "algs": ["U R U R' U R U' R'", "y U' F R U2 R' F' y'", "y' U' r' U r U2 r' U' r y", "y2 U L U L' U L U' L' y2"]},
+  {"id": "F2L-22", "set": "F2L", "name": "F2L 22", "group": "Split", "algs": ["r U' r' U2 r U r'", "y L' U L U2 L' U' L y'", "y' R' U R U2 R' U' R y", "y2 l U' l' U2 l U l' y2"]},
+  {"id": "F2L-23", "set": "F2L", "name": "F2L 23", "group": "Connected", "algs": ["U R U' R' U' R U' R' U R U' R'", "y F U' R U R' U R U2 R' F' y'", "y' U R' F R' F' R2 U' R' U R y", "y2 L U L' U2 L U L' U' L U L' y2", "U F R' F' R U R U R'", "R' U' F' U F R F' U F"]},
+  {"id": "F2L-24", "set": "F2L", "name": "F2L 24", "group": "Connected", "algs": ["U' R U R2 F R F' R U' R'", "y U' L' U L U L' U L U' L' U L y'", "y' U' R' U R U R' U R U' R' U R y", "y2 U2 r U R' U R U2 B r' y2"]},
+  {"id": "F2L-25", "set": "F2L", "name": "F2L 25", "group": "Corner in slot", "algs": ["U' R' F R F' R U R'", "y U' L' U L F' L F L' y'"]},
+  {"id": "F2L-26", "set": "F2L", "name": "F2L 26", "group": "Corner in slot", "algs": ["U R U' R' F R' F' R", "y U L F' L' F L' U' L y'"]},
+  {"id": "F2L-27", "set": "F2L", "name": "F2L 27", "group": "Corner in slot", "algs": ["R U' R' U R U' R'", "y L' U' L U F' L F L' y'", "y' R' U2 R' F R F' R y", "y2 L U' L' U L U' L' y2"]},
+  {"id": "F2L-28", "set": "F2L", "name": "F2L 28", "group": "Corner in slot", "algs": ["R U R' U' F R' F' R", "y L' U L U' L' U L y'", "y' R' U R U' R' U R y", "y2 L U2 L F' L' F L' y2"]},
+  {"id": "F2L-29", "set": "F2L", "name": "F2L 29", "group": "Corner in slot", "algs": ["R' F R F' U R U' R'", "y L' U' L U L' U' L y'", "y' R' U' R U R' U' R y", "y2 U2 L U' L' f' L' f y2"]},
+  {"id": "F2L-30", "set": "F2L", "name": "F2L 30", "group": "Corner in slot", "algs": ["R U R' U' R U R'", "y L F' L' F U' L' U L y'", "y' U2 R' U R f R f' y", "y2 L U L' U' L U L' y2"]},
+  {"id": "F2L-31", "set": "F2L", "name": "F2L 31", "group": "Edge in slot", "algs": ["U' R' F R F' R U' R'", "y U L F' L' F L' U L y'", "y' R' U R' F R F' R y", "y2 L U' L F' L' F L' y2"]},
+  {"id": "F2L-32", "set": "F2L", "name": "F2L 32", "group": "Edge in slot", "algs": ["U R U' R' U R U' R' U R U' R'", "y U2 F U' R U R' U F' y'", "y' U' R' U R U' R' U R U' R' U R y", "y2 U L U' L' U L U' L' U L U' L' y2", "U2 R d' R U R' d R'"]},
+  {"id": "F2L-33", "set": "F2L", "name": "F2L 33", "group": "Edge in slot", "algs": ["U' R U' R' U2 R U' R'", "y U' L' U' L U2 L' U' L y'", "y' U' R' U' R U2 R' U' R y", "y2 U' L U' L' U2 L U' L' y2"]},
+  {"id": "F2L-34", "set": "F2L", "name": "F2L 34", "group": "Edge in slot", "algs": ["U R U R' U2 R U R'", "y U L' U L U2 L' U L y'", "y' U R' U R U R' U2 R y", "y2 U L U L' U2 L U L' y2"]},
+  {"id": "F2L-35", "set": "F2L", "name": "F2L 35", "group": "Edge in slot", "algs": ["U' R U R' U F' U' F", "y U2 L F' L' F U2 L' U' L y'", "y' U' f R f' U R' U' R y"]},
+  {"id": "F2L-36", "set": "F2L", "name": "F2L 36", "group": "Edge in slot", "algs": ["U F' U' F U' R U R'", "y U2 L' U' L F' L F L' y'", "y' U2 R' U' R U f R' f' y", "y2 U f' L' f U' L U L' y2"]},
+  {"id": "F2L-37", "set": "F2L", "name": "F2L 37", "group": "Both in slot", "algs": ["R2 U2 F R2 F' U2 R' U R'", "y L2 U2 F' L2 F U2 L U' L y'", "y' R' U R r U2 R2 U' R2 U' r' y", "y2 L U' L' l' U2 L2 U L2 U l y2"]},
+  {"id": "F2L-38", "set": "F2L", "name": "F2L 38", "group": "Both in slot", "algs": ["R U' R' U' R U R' U2 R U' R'", "y L' U L U' L' U2 L U' L' U L y'", "y' R' U R U' R' U2 R U' R' U R y", "y2 L U L' U' L U2 L' U' L U L' y2"]},
+  {"id": "F2L-39", "set": "F2L", "name": "F2L 39", "group": "Both in slot", "algs": ["R U' R' U R U2 R' U R U' R'", "y L' U L U L' U' L U2 L' U L y'", "y' R' U' R U R' U2 R U R' U' R y", "y2 L U' L' U L U2 L' U L U' L' y2"]},
+  {"id": "F2L-40", "set": "F2L", "name": "F2L 40", "group": "Both in slot", "algs": ["r U' r' U2 r U r' R U R'", "y L' U L l' U l U2 l' U' l y'", "y' R' U R r' U r U2 r' U' r y", "y2 l U' l' U2 l U l' L U L' y2"]},
+  {"id": "F2L-41", "set": "F2L", "name": "F2L 41", "group": "Both in slot", "algs": ["R U' R' r U' r' U2 r U r'", "y l' U l U2 l' U' l L' U' L y'", "y' r' U r U2 r' U' r R' U' R y", "y2 L U' L' l U' l' U2 l U l' y2"]}
+];
+
+</script>
+    <script>
+/* 3×3 sticker permutations and self-contained SVG diagrams. No network dependencies. */
+(() => {
+  'use strict';
+  const faces = [...'URFDLB'];
+  const colors = {U:'#ffda38',R:'#ff922e',F:'#20c68c',D:'#f8fbff',L:'#f74f45',B:'#4593ff'};
+  // The axes point right, up and toward the viewer. Each sticker is described
+  // by its cubie location and its outward surface normal.
+  const vectors = {
+    U:(a,b)=>[a,1,b], R:(a,b)=>[1,-b,-a], F:(a,b)=>[a,-b,1],
+    D:(a,b)=>[a,-1,-b], L:(a,b)=>[-1,-b,a], B:(a,b)=>[-a,-b,-1]
+  };
+  const stickers = faces.flatMap(face => Array.from({length:9}, (_,i) =>
+    [vectors[face](i%3-1,Math.floor(i/3)-1), vectors[face](0,0)]));
+  const lookup = new Map(stickers.map((s,i)=>[String(s),i]));
+  // axis, direction of quarter turn, selected layers
+  const moves = {
+    R:[0,-1,[1]], L:[0,1,[-1]], U:[1,-1,[1]], D:[1,1,[-1]], F:[2,-1,[1]], B:[2,1,[-1]],
+    M:[0,1,[0]], E:[1,1,[0]], S:[2,-1,[0]],
+    x:[0,-1,[-1,0,1]], y:[1,-1,[-1,0,1]], z:[2,-1,[-1,0,1]]
+  };
+  for(const f of faces) moves[f.toLowerCase()]=[...moves[f].slice(0,2),[0,...moves[f][2]]];
+  const cache = new Map();
+  function permutation(turn) {
+    if (cache.has(turn)) return cache.get(turn);
+    const [axis, sign, layers] = moves[turn[0]];
+    const count = turn.includes('2') ? 2 : turn.includes("'") ? 2+sign : 2-sign;
+    const a = (axis+1)%3, b = (axis+2)%3;
+    const map = stickers.map((s,i) => {
+      if (!layers.includes(s[0][axis])) return i;
+      const rotated = s.map(v=>{
+        const w=v.slice();
+        for (let n=0;n<count;n++) [w[a],w[b]]=[-w[b],w[a]];
+        return w;
+      });
+      return lookup.get(String(rotated));
+    });
+    cache.set(turn,map);
+    return map;
+  }
+  function tokens(alg) {
+    const src=String(alg).replace(/[’‘′`]/g,"'").replace(/([URFDLB])w/g,(_,f)=>f.toLowerCase());
+    const out=[], starts=[];
+    let i=0;
+    while(i<src.length) {
+      if (/\s/.test(src[i])) {i++; continue;}
+      if (src[i]==='(') {starts.push(out.length);i++;continue;}
+      if (src[i]===')' && starts.length) {
+        const start=starts.pop();
+        i++;
+        const copies=Number(src.slice(i).match(/^\d+/)?.[0]||'1');
+        if (/\d/.test(src[i])) i+=String(copies).length;
+        if (copies<1 || copies>100 || out.length*copies>2000) throw Error('Invalid repetition');
+        const block=out.slice(start);
+        for(let j=1;j<copies;j++) out.push(...block);
+        continue;
+      }
+      const token=src.slice(i).match(/^[URFDLBurfdlbMESxyz](?:2'?|'2?)?/);
+      if(!token) throw Error('Invalid move at character '+(i+1));
+      out.push(token[0]);
+      i+=token[0].length;
+    }
+    if(starts.length) throw Error('Unclosed group');
+    return out;
+  }
+  function inverse(alg) {
+    return tokens(alg).reverse().map(t=>t.includes('2') ? t[0]+'2' : t.length===1 ? t+"'" : t[0]).join(' ');
+  }
+  function apply(seq, initial=faces.flatMap(f=>Array(9).fill(f))) {
+    let current=initial;
+    for(const turn of seq) {
+      const next=[];
+      permutation(turn).forEach((dest,src)=>{next[dest]=current[src];});
+      current=next;
+    }
+    return current;
+  }
+  const split = s=>Object.fromEntries(faces.map((f,i)=>[f,s.slice(i*9,i*9+9)]));
+  const state = alg=>split(apply(tokens(alg)));
+  function setup(alg) {
+    const start=apply(tokens(inverse(alg)));
+    const centers=Object.fromEntries(faces.map((f,i)=>[start[9*i+4],f]));
+    return start.map(s=>centers[s]);
+  }
+  const svg=(body,label)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
+  const rect=(x,y,w,h,r,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+  function arrows(s) {
+    // The rows around U are enumerated clockwise from the back left.
+    const sides=[...s.B.slice(0,3).reverse(),...s.R.slice(0,3).reverse(),
+                 ...s.F.slice(0,3).reverse(),...s.L.slice(0,3).reverse()];
+    const ring=[0,1,2,5,8,7,6,3];
+    const dest=ring.map((_,i)=> 'BRFL'.indexOf(sides[Math.floor(i/2)*3+i%2])*2+i%2);
+    const point=k=>[26+24*(ring[k]%3),26+24*Math.floor(ring[k]/3)];
+    let result='';
+    for(let i=0;i<8;i++) {
+      const j=dest[i];
+      if(i===j || j<0 || (dest[j]===i && j<i)) continue;
+      const [x,y]=point(i),[X,Y]=point(j);
+      const len=Math.hypot(X-x,Y-y),angle=Math.atan2(Y-y,X-x)*180/Math.PI;
+      const double=dest[j]===i;
+      result+=`<g transform="translate(${x} ${y}) rotate(${angle})" fill="#22262b"><path d="M3 0H${len-6}" stroke="#22262b" stroke-width="2.35" stroke-linecap="round"/><path d="M${len-1} 0l-7 -4v8z${double?' M1 0l7 -4v8z':''}"/></g>`;
+    }
+    return result;
+  }
+  function top(s,pll) {
+    let body='';
+    function tile(c,x,y,w,h) {
+      body+=rect(x,y,w,h,2.1,pll||c==='U'?colors[c]:'#34383d');
+    }
+    s.U.forEach((c,i)=>tile(c,15+24*(i%3),15+24*Math.floor(i/3),22,22));
+    for(let i=0;i<3;i++) {
+      const t=15+24*i;
+      tile(s.B[2-i],t,4,22,8.5);tile(s.F[i],t,87.5,22,8.5);
+      tile(s.L[i],4,t,8.5,22);tile(s.R[2-i],87.5,t,8.5,22);
+    }
+    return svg(body+(pll?arrows(s):''),pll?'PLL permutation, front at bottom':'OLL pattern, front at bottom');
+  }
+  function iso(s) {
+    let body='<path d="M50 2L93 25V75L50 98L7 75V25Z" fill="#1f242c" stroke="#1f242c" stroke-width="2" stroke-linejoin="round"/>';
+    const panels=[
+      ['U','43 23 -43 23 50 2',0],
+      ['F','43 23 0 50 7 25',.035],
+      ['R','43 -23 0 50 50 48',.16]
+    ];
+    for(const [face,mat,shade] of panels) {
+      body+='<g transform="matrix('+mat+') scale(.01)">';
+      for(let i=0;i<9;i++) {
+        const x=(i%3)*33.333+1.55,y=Math.floor(i/3)*33.333+1.55;
+        body+=rect(x,y,30.23,30.23,3.2,colors[s[face][i]]);
+        body+=`<path d="M${x+1.4} ${y+4}q0 -2.6 2.6 -2.6h22" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.3"/>`;
+      }
+      if (shade) body+='<rect width="100" height="100" fill="#141b27" opacity="'+shade+'"/>';
+      body+='</g>';
+    }
+    return svg(body,'Three-dimensional cube position');
+  }
+  function view(alg,step=0,angle=0,initial) {
+    const seq=tokens(alg).slice(0,Math.max(0,step));
+    for(let n=((Math.round(angle)%4)+4)%4;n>0;n--) seq.push('y');
+    return iso(split(apply(seq,initial ?? setup(alg))));
+  }
+  function diagram(item,index=0) {
+    const s=split(setup(item.algs[index]));
+    return item.set==='F2L'?iso(s):top(s,item.set==='PLL');
+  }
+  // Orthographic view during a turn. Paint layer cross sections from far
+  // to near, so hidden stickers and the exposed plastic stay occluded.
+  function frame(alg,step,angle,t,initial) {
+    const seq=tokens(alg), turn=seq[step];
+    if(!turn || t<=0 || t>=1)return view(alg,step+(t>=1?1:0),angle,initial);
+    const start=apply(seq.slice(0,step),initial ?? setup(alg));
+    const [axis,sign,layers]=moves[turn[0]];
+    const radians=sign*(turn.includes("'")?-1:1)*(turn.includes('2')?2:1)*t*Math.PI/2;
+    function rotate(v,k,theta){
+      const a=(k+1)%3,b=(k+2)%3;
+      const out=v.slice(),c=Math.cos(theta),s=Math.sin(theta);
+      out[a]=v[a]*c-v[b]*s;out[b]=v[a]*s+v[b]*c;
+      return out;
+    }
+    const project=([x,y,z])=>[(x-z)*43/3,(x+z)*23/3-y*50/3];
+    const depth=([x,y,z])=>x+z+y*.92;
+    const camera=v=>rotate(v,1,-angle*Math.PI/2);
+    const planes=[];
+    const sub=(a,b)=>a.map((x,i)=>x-b[i]);
+    const add=(a,b,m=1)=>a.map((x,i)=>x+m*b[i]);
+    const direction=Array.from({length:3},(_,i)=>i===axis?1:0);
+    const order=Math.sign(depth(camera(direction)));
+    for(const layer of [-1,0,1]) {
+      const transform=v=>camera(layers.includes(layer)?rotate(v,axis,radians):v);
+      for(let f=0;f<6;f++) {
+        const basis=vectors[faces[f]];
+        const normal=basis(0,0),n=transform(normal);
+        if(depth(n)<.001)continue;
+        const u=transform(sub(basis(1,0),normal)),v=transform(sub(basis(0,1),normal));
+        const a=project(u),b=project(v);
+        const shadow=Math.max(0,n[0]*.16+n[2]*.035);
+        for(let i=0;i<9;i++) {
+          let p=stickers[f*9+i][0];
+          const cap=normal[axis]!==0;
+          if(cap) {p=p.slice();p[axis]=layer;}
+          else if(p[axis]!==layer) continue;
+          const center=add(transform(p),n,.5),origin=project(add(add(center,u,-.5),v,-.5));
+          const mat=[a[0]/100,a[1]/100,b[0]/100,b[1]/100,50+origin[0],50+origin[1]];
+          let face='<g transform="matrix('+mat.map(x=>x.toFixed(5)).join(' ')+')"><rect x="-1" y="-1" width="102" height="102" fill="#1f242c" stroke="#1f242c" stroke-width="1"/>';
+          if(!cap || normal[axis]===layer) {
+            face+=rect(4.65,4.65,90.7,90.7,9.6,colors[start[f*9+i]]);
+            face+='<path d="M9 17Q9 9 17 9H82" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3.9"/>';
+            if(shadow)face+='<rect width="100" height="100" fill="#141b27" opacity="'+shadow.toFixed(3)+'"/>';
+          }
+          planes.push([order*layer*10+depth(center),face+'</g>']);
+        }
+      }
+    }
+    return svg(planes.sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join(''),'Turning '+turn);
+  }
+  window.Cube={tokens,inverse,state,diagram,view,frame,position:alg=>apply(tokens(alg))};
+})();
+
+</script>
+    <script>const threeBundle={cube:window.Cube,cases:window.CASES};</script>
+    <script>
+/* 2×2 sticker permutations and self-contained SVG diagrams. No network dependencies. */
+(() => {
+  'use strict';
+  const faces = [...'URFDLB'];
+  const colors = {U:'#ffda38',R:'#ff922e',F:'#20c68c',D:'#f8fbff',L:'#f74f45',B:'#4593ff'};
+  // The axes point right, up and toward the viewer. Each sticker is described
+  // by its cubie location and its outward surface normal.
+  const vectors = {
+    U:(a,b)=>[a,1,b], R:(a,b)=>[1,-b,-a], F:(a,b)=>[a,-b,1],
+    D:(a,b)=>[a,-1,-b], L:(a,b)=>[-1,-b,a], B:(a,b)=>[-a,-b,-1]
+  };
+  const stickers = faces.flatMap(face => Array.from({length:4}, (_,i) =>
+    [vectors[face](2*(i%2)-1,2*Math.floor(i/2)-1), vectors[face](0,0)]));
+  const lookup = new Map(stickers.map((s,i)=>[String(s),i]));
+  // axis, direction of quarter turn, selected layers
+  const moves = {
+    R:[0,-1,[1]], L:[0,1,[-1]], U:[1,-1,[1]], D:[1,1,[-1]], F:[2,-1,[1]], B:[2,1,[-1]],
+    x:[0,-1,[-1,1]], y:[1,-1,[-1,1]], z:[2,-1,[-1,1]]
+  };
+  for(const f of faces) moves[f.toLowerCase()]=[...moves[f].slice(0,2),[-1,1]];
+  const cache = new Map();
+  function permutation(turn) {
+    if (cache.has(turn)) return cache.get(turn);
+    const [axis, sign, layers] = moves[turn[0]];
+    const count = turn.includes('2') ? 2 : turn.includes("'") ? 2+sign : 2-sign;
+    const a = (axis+1)%3, b = (axis+2)%3;
+    const map = stickers.map((s,i) => {
+      if (!layers.includes(s[0][axis])) return i;
+      const rotated = s.map(v=>{
+        const w=v.slice();
+        for (let n=0;n<count;n++) [w[a],w[b]]=[-w[b],w[a]];
+        return w;
+      });
+      return lookup.get(String(rotated));
+    });
+    cache.set(turn,map);
+    return map;
+  }
+  function tokens(alg) {
+    const src=String(alg).replace(/[’‘′`]/g,"'").replace(/([URFDLB])w/g,(_,f)=>f.toLowerCase());
+    const out=[], starts=[];
+    let i=0;
+    while(i<src.length) {
+      if (/\s/.test(src[i])) {i++; continue;}
+      if (src[i]==='(') {starts.push(out.length);i++;continue;}
+      if (src[i]===')' && starts.length) {
+        const start=starts.pop();
+        i++;
+        const copies=Number(src.slice(i).match(/^\d+/)?.[0]||'1');
+        if (/\d/.test(src[i])) i+=String(copies).length;
+        if (copies<1 || copies>100 || out.length*copies>2000) throw Error('Invalid repetition');
+        const block=out.slice(start);
+        for(let j=1;j<copies;j++) out.push(...block);
+        continue;
+      }
+      const token=src.slice(i).match(/^[URFDLBurfdlbxyz](?:2'?|'2?)?/);
+      if(!token) throw Error('Invalid move at character '+(i+1));
+      out.push(token[0]);
+      i+=token[0].length;
+    }
+    if(starts.length) throw Error('Unclosed group');
+    return out;
+  }
+  function inverse(alg) {
+    return tokens(alg).reverse().map(t=>t.includes('2') ? t[0]+'2' : t.length===1 ? t+"'" : t[0]).join(' ');
+  }
+  function apply(seq, initial=faces.flatMap(f=>Array(4).fill(f))) {
+    let current=initial;
+    for(const turn of seq) {
+      const next=[];
+      permutation(turn).forEach((dest,src)=>{next[dest]=current[src];});
+      current=next;
+    }
+    return current;
+  }
+  const split = s=>Object.fromEntries(faces.map((f,i)=>[f,s.slice(i*4,i*4+4)]));
+  const state = alg=>split(apply(tokens(alg)));
+  function setup(alg) {
+    return apply(tokens(inverse(alg)));
+  }
+  const svg=(body,label)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="${label}">${body}</svg>`;
+  const rect=(x,y,w,h,r,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+  // The side strips unfold away from the top face. PBL includes the
+  // bottom rows so both pairs of bars can be recognized at once.
+  function top(s,set) {
+    const masked=set==='OLL', pbl=set==='PBL';
+    const start=pbl?23:16, size=49-start;
+    let body='';
+    function tile(c,x,y,w,h) {
+      body+=rect(x,y,w,h,2.6,masked&&c!=='U'?'#34383d':colors[c]);
+    }
+    s.U.forEach((c,i)=>tile(c,start+(size+2)*(i%2),start+(size+2)*Math.floor(i/2),size,size));
+    for(let i=0;i<2;i++) {
+      const t=start+(size+2)*i;
+      for(let row=0;row<(pbl?2:1);row++) {
+        const h=pbl?8:10, base=start-(h+2)*(row+1), opposite=100-base-h;
+        tile(s.B[2*row+1-i],t,base,size,h);
+        tile(s.F[2*row+i],t,opposite,size,h);
+        tile(s.L[2*row+i],base,t,h,size);
+        tile(s.R[2*row+1-i],opposite,t,h,size);
+      }
+    }
+    return svg(body,pbl?'Both 2×2 layers, front at bottom':masked?'2×2 orientation, front at bottom':'2×2 top layer, front at bottom');
+  }
+  function iso(s) {
+    let body='<path d="M50 2L93 25V75L50 98L7 75V25Z" fill="#1f242c" stroke="#1f242c" stroke-width="2" stroke-linejoin="round"/>';
+    const panels=[
+      ['U','43 23 -43 23 50 2',0],
+      ['F','43 23 0 50 7 25',.035],
+      ['R','43 -23 0 50 50 48',.16]
+    ];
+    for(const [face,mat,shade] of panels) {
+      body+='<g transform="matrix('+mat+') scale(.01)">';
+      for(let i=0;i<4;i++) {
+        const x=(i%2)*50+2,y=Math.floor(i/2)*50+2;
+        body+=rect(x,y,46,46,4.8,colors[s[face][i]]);
+        body+=`<path d="M${x+1.4} ${y+4}q0 -2.6 2.6 -2.6h36" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.3"/>`;
+      }
+      if (shade) body+='<rect width="100" height="100" fill="#141b27" opacity="'+shade+'"/>';
+      body+='</g>';
+    }
+    return svg(body,'Three-dimensional cube position');
+  }
+  function view(alg,step=0,angle=0) {
+    const seq=tokens(alg).slice(0,Math.max(0,step));
+    for(let n=((Math.round(angle)%4)+4)%4;n>0;n--) seq.push('y');
+    return iso(split(apply(seq,setup(alg))));
+  }
+  function diagram(item,index=0) {
+    const s=split(setup(item.algs[index]));
+    return top(s,item.set);
+  }
+  // Orthographic view during a turn. Paint layer cross sections from far
+  // to near, so hidden stickers and the exposed plastic stay occluded.
+  function frame(alg,step,angle,t) {
+    const seq=tokens(alg), turn=seq[step];
+    if(!turn || t<=0 || t>=1)return view(alg,step+(t>=1?1:0),angle);
+    const start=apply(seq.slice(0,step),setup(alg));
+    const [axis,sign,layers]=moves[turn[0]];
+    const radians=sign*(turn.includes("'")?-1:1)*(turn.includes('2')?2:1)*t*Math.PI/2;
+    function rotate(v,k,theta){
+      const a=(k+1)%3,b=(k+2)%3;
+      const out=v.slice(),c=Math.cos(theta),s=Math.sin(theta);
+      out[a]=v[a]*c-v[b]*s;out[b]=v[a]*s+v[b]*c;
+      return out;
+    }
+    const project=([x,y,z])=>[(x-z)*43/2,(x+z)*23/2-y*50/2];
+    const depth=([x,y,z])=>x+z+y*.92;
+    const camera=v=>rotate(v,1,-angle*Math.PI/2);
+    const planes=[];
+    const sub=(a,b)=>a.map((x,i)=>x-b[i]);
+    const add=(a,b,m=1)=>a.map((x,i)=>x+m*b[i]);
+    const direction=Array.from({length:3},(_,i)=>i===axis?1:0);
+    const order=Math.sign(depth(camera(direction)));
+    for(const layer of [-1,1]) {
+      const transform=v=>camera(layers.includes(layer)?rotate(v,axis,radians):v);
+      for(let f=0;f<6;f++) {
+        const basis=vectors[faces[f]];
+        const normal=basis(0,0),n=transform(normal);
+        if(depth(n)<.001)continue;
+        const u=transform(sub(basis(1,0),normal)),v=transform(sub(basis(0,1),normal));
+        const a=project(u),b=project(v);
+        const shadow=Math.max(0,n[0]*.16+n[2]*.035);
+        for(let i=0;i<4;i++) {
+          let p=stickers[f*4+i][0];
+          const cap=normal[axis]!==0;
+          if(cap) {p=p.slice();p[axis]=layer;}
+          else if(p[axis]!==layer) continue;
+          const center=add(transform(p.map(x=>x/2)),n,.5),origin=project(add(add(center,u,-.5),v,-.5));
+          const mat=[a[0]/100,a[1]/100,b[0]/100,b[1]/100,50+origin[0],50+origin[1]];
+          let face='<g transform="matrix('+mat.map(x=>x.toFixed(5)).join(' ')+')"><rect x="-1" y="-1" width="102" height="102" fill="#1f242c" stroke="#1f242c" stroke-width="1"/>';
+          if(!cap || normal[axis]===layer) {
+            face+=rect(4,4,92,92,9.6,colors[start[f*4+i]]);
+            face+='<path d="M7 12Q7 7 12 7H80" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.6"/>';
+            if(shadow)face+='<rect width="100" height="100" fill="#141b27" opacity="'+shadow.toFixed(3)+'"/>';
+          }
+          planes.push([order*layer*10+depth(center),face+'</g>']);
+        }
+      }
+    }
+    return svg(planes.sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join(''),'Turning '+turn);
+  }
+  window.Cube={tokens,inverse,state,diagram,view,frame};
+})();
+
+</script>
+    <script>
+// Ada · 2×2 moves checked against J Perm and CubingApp. PBL labels are top / bottom.
+window.CASES = [
+  {"set": "OLL", "id": "OLL-Sune", "name": "Sune", "group": "1 oriented corner", "algs": ["R U R' U R U2 R'"]},
+  {"set": "OLL", "id": "OLL-Anti-Sune", "name": "Anti-Sune", "group": "1 oriented corner", "algs": ["R U2 R' U' R U' R'"]},
+  {"set": "OLL", "id": "OLL-H", "name": "H", "group": "0 oriented corners", "algs": ["R2 U2 R U2 R2"]},
+  {"set": "OLL", "id": "OLL-Pi", "name": "Pi", "group": "0 oriented corners", "algs": ["R U2 R2 U' R2 U' R2 U2 R", "F R U R' U' R U R' U' F'"]},
+  {"set": "OLL", "id": "OLL-T", "name": "T", "group": "2 oriented corners", "algs": ["R U R' U' R' F R F'"]},
+  {"set": "OLL", "id": "OLL-U", "name": "U", "group": "2 oriented corners", "algs": ["F R U R' U' F'"]},
+  {"set": "OLL", "id": "OLL-L", "name": "L", "group": "2 oriented corners", "algs": ["F R' F' R U R U' R'", "F R U' R' U' R U R' F'"]},
+  {"set": "PBL", "id": "PBL-AS", "name": "Adjacent / Solved", "group": "One layer solved", "algs": ["R U R' F' R U R' U' R' F R2 U' R' U'", "R' F R F' R U2 R' U R U2 R'", "R U R' U' R' F R2 U' R' U' R U R' F'"]},
+  {"set": "PBL", "id": "PBL-DS", "name": "Diagonal / Solved", "group": "One layer solved", "algs": ["R U' R' U' F2 U' R U R' U F2", "F R U' R' U' R U R' F' R U R' U' R' F R F'"]},
+  {"set": "PBL", "id": "PBL-AA", "name": "Adjacent / Adjacent", "group": "Both layers unsolved", "algs": ["R2 U' R2 U2 F2 U' R2", "U2 D2 R2 U' B2 U2 R2 U' R2 U2 D2"]},
+  {"set": "PBL", "id": "PBL-AD", "name": "Adjacent / Diagonal", "group": "Both layers unsolved", "algs": ["U2 R' U R' F2 R F' R", "R' F R' F2 R U' R U2"]},
+  {"set": "PBL", "id": "PBL-DD", "name": "Diagonal / Diagonal", "group": "Both layers unsolved", "algs": ["R2 F2 R2", "U2 D2 R2 B2 R2"]},
+  {"set": "CLL", "id": "CLL-Anti-Sune-1", "name": "CLL Anti-Sune 1", "group": "Anti-Sune", "algs": ["U R U2 R' U' R U' R'", "U2 L' U' L U' L' U2 L U'", "R' U' R U' R' U2 R U", "U2 R' F' R U' R' F2 R U'"]},
+  {"set": "CLL", "id": "CLL-Anti-Sune-2", "name": "CLL Anti-Sune 2", "group": "Anti-Sune", "algs": ["R U2 R' F R' F' R U' R U' R'", "L' U' L U' L F' L' F L' U2 L", "U2 R' U R U' R2 F R F' R U R' U' R", "U2 L' U' L U L F' L' F L' U L F' L F L' U'"]},
+  {"set": "CLL", "id": "CLL-Anti-Sune-3", "name": "CLL Anti-Sune 3", "group": "Anti-Sune", "algs": ["U2 F' L F L' U2 L' U2 L", "U2 F' R U R' U2 R' F2 R"]},
+  {"set": "CLL", "id": "CLL-Anti-Sune-4", "name": "CLL Anti-Sune 4", "group": "Anti-Sune", "algs": ["U2 R' F R F' R U R'", "U2 L' U L F' R U R'", "U2 L' U R U' L U R'"]},
+  {"set": "CLL", "id": "CLL-Anti-Sune-5", "name": "CLL Anti-Sune 5", "group": "Anti-Sune", "algs": ["U2 R U2 R' U2 R' F R F'", "U F R2 F' U' R' U' R F R' F' U2"]},
+  {"set": "CLL", "id": "CLL-Anti-Sune-6", "name": "CLL Anti-Sune 6", "group": "Anti-Sune", "algs": ["U2 L' U' L U L F' L' F L' U' L U' L' U2 L", "U R U R2 F' R F R U' R2 F R U2", "U2 R' F2 R F' R' F2 R U' R' F R F' U2", "F R F' U R U' R U R' U R' U"]},
+  {"set": "CLL", "id": "CLL-H-1", "name": "CLL H 1", "group": "H", "algs": ["F R2 U' R2 U' R2 U R2 F'", "F R U' R' U R U2 R' U' R U R' U' F'", "R U2 R2 F R F' U2 R' F R F' U'"]},
+  {"set": "CLL", "id": "CLL-H-2", "name": "CLL H 2", "group": "H", "algs": ["R U R' U R U R' F R' F' R", "R U R' U R U L' U R' U' L", "U R U' R' F U2 R2 F R U' R", "R' F' R U2 R U2 R' F U' R U' R' U'"]},
+  {"set": "CLL", "id": "CLL-H-3", "name": "CLL H 3", "group": "H", "algs": ["U F R U R' U' R U R' U' R U R' U' F'", "R U' R' F R' F' R2 U' R' F R' F' R U", "R' F R F' R U R2 F R F' R U R' U"]},
+  {"set": "CLL", "id": "CLL-H-4", "name": "CLL H 4", "group": "H", "algs": ["U R2 U2 R' U2 R2", "U' R2 U2 R U2 R2", "U2 R U R' U R U' R' U R U2 R'", "U R U2 R' U' R U R' U' R U' R' U"]},
+  {"set": "CLL", "id": "CLL-L-1", "name": "CLL L 1", "group": "L", "algs": ["U R U2 R' F' R U2 R' U R' F2 R", "U R' U' R U2 R' F R' F' R U' R U2", "R' F' R U R' U' R' F R2 U' R' U2 R U2", "U R U R2 F' R U R U' R2 F' R F"]},
+  {"set": "CLL", "id": "CLL-L-2", "name": "CLL L 2", "group": "L", "algs": ["U2 R U2 R2 F2 R U R' F2 R F'", "R' U2 R' U' F R2 F' U R2 U2", "U R U R' U' R' F R2 F' U' R' U' R U2", "R U' R' U R U' R' F R' F' R2 U R' U2"]},
+  {"set": "CLL", "id": "CLL-L-3", "name": "CLL L 3", "group": "L", "algs": ["U2 R' U R' U2 R U' R' U R U' R2", "U2 R2 U' R U2 R' U2 R U' R2", "U R U' R U' R U2 R' U R' U R' U2", "U' R U' R' U2 R2 U R' U R' U2 R2 U'"]},
+  {"set": "CLL", "id": "CLL-L-4", "name": "CLL L 4", "group": "L", "algs": ["U R U2 R2 F R F' R U2 R'", "R U2 R' F R' F' R2 U2 R' U'", "U' R' U' R U R' F' R U R' U' R' F R2", "U' R' F2 R F' R U R2 F2 R U2"]},
+  {"set": "CLL", "id": "CLL-L-5", "name": "CLL L 5", "group": "L", "algs": ["U F R' F' R U R U' R'", "U F R' F' U' R' U R U", "U F' U R U' R' F2 R U' R'", "U' R' F' L' F R F' L F U2"]},
+  {"set": "CLL", "id": "CLL-L-6", "name": "CLL L 6", "group": "L", "algs": ["U2 F' R U R' U' R' F R", "U F R U' R' U' R U R' F' U2", "U R' F R U F U' F'", "U' F R F U' R' U F' R' U'"]},
+  {"set": "CLL", "id": "CLL-Pi-1", "name": "CLL Pi 1", "group": "Pi", "algs": ["U F R' F' R U2 R U' R' U R U2 R'", "R' F2 R F' U2 R U' R' U' F U", "U F U R U' R' U R U' R2 F' R U R U' R'", "R' F2 R U2 R U2 R' F2 U' R U' R' U"]},
+  {"set": "CLL", "id": "CLL-Pi-2", "name": "CLL Pi 2", "group": "Pi", "algs": ["R U2 R' U' R U R' U2 R' F R F'", "U F' R U R' U2 R' F R U' R' F2 R U'", "R U R' U' R' F R2 U R' U' R U R' U' F'", "R2 U' R' U' F R2 U2 F' R2 F"]},
+  {"set": "CLL", "id": "CLL-Pi-3", "name": "CLL Pi 3", "group": "Pi", "algs": ["U F R2 U' R2 U R2 U R2 F'", "U' R U' R U' R' U R' F R2 F' U2", "U2 F R' F' R U2 F R' F' R2 U2 R'", "U' R' F R U F U' R U R' U' F'"]},
+  {"set": "CLL", "id": "CLL-Pi-4", "name": "CLL Pi 4", "group": "Pi", "algs": ["U2 R' F R F' R U' R' U' R U' R'", "R U' R' F R' F R U R' F R U2", "R U' R' F L' U L U L' U L U2", "U' R U' R2 D' R U R' D R2 U R' U"]},
+  {"set": "CLL", "id": "CLL-Pi-5", "name": "CLL Pi 5", "group": "Pi", "algs": ["U' R' U' R' F R F' R U' R' U2 R", "U2 F R U R' U' F' R2 U2 R' U2 R2", "R2 U R' U' F R F' R U' R2 U'"]},
+  {"set": "CLL", "id": "CLL-Pi-6", "name": "CLL Pi 6", "group": "Pi", "algs": ["R U' R2 U R2 U R2 U' R", "F R U R' U' R U R' U' F' U2", "R' U R2 U' R2 U' R2 U R'", "R U2 R2 U' R2 U' R2 U2 R"]},
+  {"set": "CLL", "id": "CLL-Sune-1", "name": "CLL Sune 1", "group": "Sune", "algs": ["L' U2 L U2 L F' L' F", "R' F2 R U2 R U' R' F", "L' U2 L U2 R U' R' F", "R' F2 R U2 L F' L' F"]},
+  {"set": "CLL", "id": "CLL-Sune-2", "name": "CLL Sune 2", "group": "Sune", "algs": ["R U R' U' R' F R F' R U R' U R U2 R'", "R2 F' U' R2 F R2 U F R2 U'", "R U2 R' F R U2 R' U R U' R' F U2"]},
+  {"set": "CLL", "id": "CLL-Sune-3", "name": "CLL Sune 3", "group": "Sune", "algs": ["R U' R' F R' F' R", "R U' R' F L' U' L", "L F' L' F L' U' L", "R U' L' U R' U' L"]},
+  {"set": "CLL", "id": "CLL-Sune-4", "name": "CLL Sune 4", "group": "Sune", "algs": ["F R' F' R U2 R U2 R'", "F L' U' L U2 L F2 L'"]},
+  {"set": "CLL", "id": "CLL-Sune-5", "name": "CLL Sune 5", "group": "Sune", "algs": ["U' R' F R2 F' U' R' U' R2 U R'", "U2 R U R' U R' F R F' R U2 R' U'", "R U R' U' R' F R F' R U' R' F R' F' R"]},
+  {"set": "CLL", "id": "CLL-Sune-6", "name": "CLL Sune 6", "group": "Sune", "algs": ["R U R' U R U2 R'", "R U R2 U' R2 U R U", "U' R' U2 R U R' U R U", "U L' U2 L U L' U L U'"]},
+  {"set": "CLL", "id": "CLL-T-1", "name": "CLL T 1", "group": "T", "algs": ["U' R U R' U' R' F R F'", "U2 R' U' R U F R F'"]},
+  {"set": "CLL", "id": "CLL-T-2", "name": "CLL T 2", "group": "T", "algs": ["U L' U' L U L F' L' F", "U' F R U' R' U R U R' F' U", "U R' F' R U R U' R' F"]},
+  {"set": "CLL", "id": "CLL-T-3", "name": "CLL T 3", "group": "T", "algs": ["F U' R U2 R' U' F2 R U R'", "U R U2 R2 F R F' R U' R' U R U2 R' U", "U2 R U F R' F' R U2 R U2 R2 U", "U R' U' R' U R' F R F' R U' R2 U'"]},
+  {"set": "CLL", "id": "CLL-T-4", "name": "CLL T 4", "group": "T", "algs": ["R' U R U2 R2 F' R U' R' F2 R2", "U R' U R' F U' R U F2 R2 U", "U' R U R' U R U2 R2 F' R U' R' F2 R"]},
+  {"set": "CLL", "id": "CLL-T-5", "name": "CLL T 5", "group": "T", "algs": ["U2 F R U R' U' R U' R' U' R U R' F'", "U' R U R' U' R U' R' F' U' F R U R' U'", "U R2 F' R U' R' F2 R F R' F' R2", "U R U R' U2 R U R' U R' F R F' U"]},
+  {"set": "CLL", "id": "CLL-T-6", "name": "CLL T 6", "group": "T", "algs": ["R' U R U2 R2 F R F' R", "U2 R U' R' U2 L2 F' L' U L' U2", "U2 R' F R U2 R2 F R U' R U2", "U2 R U' R' U' F R' F' R2 U' R' U2"]},
+  {"set": "CLL", "id": "CLL-U-1", "name": "CLL U 1", "group": "U", "algs": ["U' F R U R' U' F'", "U F U R U' R' F' U2", "U' R' U' F R' F' R U R", "U R' U' R' F R F' U R U2"]},
+  {"set": "CLL", "id": "CLL-U-2", "name": "CLL U 2", "group": "U", "algs": ["U' R2 F2 R U R' F R2 U2 R' U' R", "R' F U' R U' R' U2 F2 R U", "R' U' R2 U R' U2 R U2 R' U R'", "R' U' R U' R' U2 R2 U R' U R U2 R'"]},
+  {"set": "CLL", "id": "CLL-U-3", "name": "CLL U 3", "group": "U", "algs": ["U2 F R U R' U2 F' R U' R' F", "U' R U2 R U' R' F R' F2 U' F U2", "D' U' R' U' F2 U' R U R' D R2 B U", "U' R' U' F2 U' R U R' U F2 R"]},
+  {"set": "CLL", "id": "CLL-U-4", "name": "CLL U 4", "group": "U", "algs": ["U' F R' F' R U' R U' R' U2 R U' R'", "R2 F R F' R' F2 R U R' F R2", "F R U' R' U R U R' U R U' R' F' U'", "U F' R U R' U' R' F R2 U R' U R U2 R' U'"]},
+  {"set": "CLL", "id": "CLL-U-5", "name": "CLL U 5", "group": "U", "algs": ["R U' R2 F R F' R U R' U' R U R'", "U2 R U2 R' U R' F2 R F' R' F2 R U2", "U R' F U' F' R U' R' U2 F R", "F U2 R U' R' U F' U' R' F R U2"]},
+  {"set": "CLL", "id": "CLL-U-6", "name": "CLL U 6", "group": "U", "algs": ["R' U R' F R F' R U2 R' U R", "L' U L2 F' L' F L' U' L U L' U' L U2", "U2 R2 U R' U' R' F R2 F' U' R'"]},
+  {"set": "CLL", "id": "CLL-AS", "name": "CLL Adjacent", "group": "Oriented", "algs": ["R U R' F' R U R' U' R' F R2 U' R' U'", "R' F R F' R U2 R' U R U2 R'", "R U R' U' R' F R2 U' R' U' R U R' F'"]},
+  {"set": "CLL", "id": "CLL-DS", "name": "CLL Diagonal", "group": "Oriented", "algs": ["R U' R' U' F2 U' R U R' U F2", "F R U' R' U' R U R' F' R U R' U' R' F R F'"]},
+  {"set": "EG-1", "id": "EG-1-Anti-Sune-1", "name": "EG-1 Anti-Sune 1", "group": "Anti-Sune", "algs": ["U R' F R2 U R' F' U' R U' R'", "L' U' L U' F' L' U L2 F L' U"]},
+  {"set": "EG-1", "id": "EG-1-Anti-Sune-2", "name": "EG-1 Anti-Sune 2", "group": "Anti-Sune", "algs": ["U R U' R' F' U' F2 R U' R'", "U2 L' U' L F2 U' F' L' U' L U'", "U F' L F L' F' L' U L U' L F L' U2"]},
+  {"set": "EG-1", "id": "EG-1-Anti-Sune-3", "name": "EG-1 Anti-Sune 3", "group": "Anti-Sune", "algs": ["F' R U R' U' R U R2 F' R", "U' R U' R' U2 R' F R2 U2 R' F U'", "F' L F L' U' L F L2 U' L", "F' L F L' U' R U R' L' U' L"]},
+  {"set": "EG-1", "id": "EG-1-Anti-Sune-4", "name": "EG-1 Anti-Sune 4", "group": "Anti-Sune", "algs": ["R U' R' F' U' R U R' U' F", "U2 F U' L' U L U' F' L' U' L U2", "U' R U R' U2 R' F' R F R' F R U", "U F R U' R2 F' R U F' R U R' U"]},
+  {"set": "EG-1", "id": "EG-1-Anti-Sune-5", "name": "EG-1 Anti-Sune 5", "group": "Anti-Sune", "algs": ["U' R U R' F' U' R U R' U' R U R'", "U F' R' F R U R U R' U' R U R'", "U L' U L U' L' U L U L F L' F'"]},
+  {"set": "EG-1", "id": "EG-1-Anti-Sune-6", "name": "EG-1 Anti-Sune 6", "group": "Anti-Sune", "algs": ["U2 R U' R2 F R U' R' F R F'", "U2 L F' L2 U L U' L' U L F'"]},
+  {"set": "EG-1", "id": "EG-1-H-1", "name": "EG-1 H 1", "group": "H", "algs": ["U' R' F R2 U' R' F R U R' F'", "U' R' F R2 U' R2 U' F U R", "U' R U' R2 F R F' R' F' R F", "F' R' F R F R' F' R2 U R' U'"]},
+  {"set": "EG-1", "id": "EG-1-H-2", "name": "EG-1 H 2", "group": "H", "algs": ["U' F' U R U' R2 F2 R U' F", "F R U' R2 F U' F2 U R U'", "U R U' R' U' R U' R2 F2 R U R U R'"]},
+  {"set": "EG-1", "id": "EG-1-H-3", "name": "EG-1 H 3", "group": "H", "algs": ["U R' F R F' U2 F R U2 R' F", "R' U' R' F2 U F' R F'", "U' F U2 R U' R' F2 R' F2 R F' U'"]},
+  {"set": "EG-1", "id": "EG-1-H-4", "name": "EG-1 H 4", "group": "H", "algs": ["U' R U R' F' R U R' U' R U R' U'", "F' U R' F R F' U F2", "R' F R F' R' F R U' R' F R F' U'"]},
+  {"set": "EG-1", "id": "EG-1-L-1", "name": "EG-1 L 1", "group": "L", "algs": ["U R U' R' U R U' R2 F' R F", "U2 R U R' F' R U2 R' U2 R U R' U'", "U2 F R U' R' F' R U R' F' R U R' U2"]},
+  {"set": "EG-1", "id": "EG-1-L-2", "name": "EG-1 L 2", "group": "L", "algs": ["U2 R' F R U' R' F R2 U R' F' U2", "U2 L' U L U' L' U L2 F L' F' U2"]},
+  {"set": "EG-1", "id": "EG-1-L-3", "name": "EG-1 L 3", "group": "L", "algs": ["U R' U R2 U' R2 U' F R2 U' R'"]},
+  {"set": "EG-1", "id": "EG-1-L-4", "name": "EG-1 L 4", "group": "L", "algs": ["U R' F R2 U R' F' R U2 R'", "U R U2 R' F R U' R2 F' R"]},
+  {"set": "EG-1", "id": "EG-1-L-5", "name": "EG-1 L 5", "group": "L", "algs": ["U2 R U R' F' R U R' U' F R' F' R", "U' F' R' F R U' R U R' U' R U R' U'"]},
+  {"set": "EG-1", "id": "EG-1-L-6", "name": "EG-1 L 6", "group": "L", "algs": ["F R U' R' U R' F' R U R' F' R", "U2 R' U2 F R U2 R U' R2 F", "U L' U' L F L' U' L U F' L F L' U'"]},
+  {"set": "EG-1", "id": "EG-1-Pi-1", "name": "EG-1 Pi 1", "group": "Pi", "algs": ["U F U' R' F R U' F2 R U R'", "U2 F2 R U R' U2 R U R' U' F", "D2 U' R U' R2 F R2 U' R F2 R2 U D", "D2 U' R' F R2 U' R2 F R' F2 R2 U D"]},
+  {"set": "EG-1", "id": "EG-1-Pi-2", "name": "EG-1 Pi 2", "group": "Pi", "algs": ["U' R U' R2 F R2 U' R'", "U' R' F R2 U' R2 F R", "U' R U R2 F' R2 U R'", "U' R' F' R2 U R2 F' R"]},
+  {"set": "EG-1", "id": "EG-1-Pi-3", "name": "EG-1 Pi 3", "group": "Pi", "algs": ["U' F R' F U' F2 R U R", "U' F' R U2 R' F' U2 F R' F' R U'"]},
+  {"set": "EG-1", "id": "EG-1-Pi-4", "name": "EG-1 Pi 4", "group": "Pi", "algs": ["U' R U' R' U R U' R' F R U' R'", "U' F' R U R' U' R U R' F' R U R' U'"]},
+  {"set": "EG-1", "id": "EG-1-Pi-5", "name": "EG-1 Pi 5", "group": "Pi", "algs": ["R U' R2 F R U R U' R' U' R' F R F'", "U' R U R' U R U' R2 F' R F R' F' R", "U' L F' L' F L F' L2 U' L U L' U L", "U F U' R U2 R' F' R U R' F' U'"]},
+  {"set": "EG-1", "id": "EG-1-Pi-6", "name": "EG-1 Pi 6", "group": "Pi", "algs": ["U' R' F' R U' R' F R2 U R' F' R U R'", "U' R' F R F' R' F R2 U R' U' R U' R'", "F R U' R' F R U2 R' U F' U2", "U' F R' F' R U R U R' U' R' F' R2 U R' U'"]},
+  {"set": "EG-1", "id": "EG-1-Sune-1", "name": "EG-1 Sune 1", "group": "Sune", "algs": ["U2 R U R' U F R U' R2 F' R", "U L F' L2 U' L F U L' U L U", "U R U' R2 F' R F U R' F R U"]},
+  {"set": "EG-1", "id": "EG-1-Sune-2", "name": "EG-1 Sune 2", "group": "Sune", "algs": ["R U R' F2 U F R U R'", "U F R' F' R F R U' R' U R' F' R U"]},
+  {"set": "EG-1", "id": "EG-1-Sune-3", "name": "EG-1 Sune 3", "group": "Sune", "algs": ["U2 F R' F' R U R' F' R2 U R'", "U' R' F R U2 R U' R2 F2 R F' U"]},
+  {"set": "EG-1", "id": "EG-1-Sune-4", "name": "EG-1 Sune 4", "group": "Sune", "algs": ["U F' R' F R2 U R' U' F R' F' R U", "F' U R U' R' U F R U R'"]},
+  {"set": "EG-1", "id": "EG-1-Sune-5", "name": "EG-1 Sune 5", "group": "Sune", "algs": ["U R U' R' U R U' R' U F R U' R'", "U' L' U' L F U L' U' L U L' U' L U2", "U' R2 F U' R U' R U' F2 U2", "U R U' R' U R U' R' U' R' F' R F U2"]},
+  {"set": "EG-1", "id": "EG-1-Sune-6", "name": "EG-1 Sune 6", "group": "Sune", "algs": ["R' F R2 U' R' U R U' R' F", "R' F R2 U' R' U L F' L' F"]},
+  {"set": "EG-1", "id": "EG-1-T-1", "name": "EG-1 T 1", "group": "T", "algs": ["F R U' R2 F' R U R' F' R", "F L F' L2 U' L U L' U' L", "U R2 U R U' R2 F R U2 R' F U'", "U2 R U2 R' U' R' F' R F R' F' R U'"]},
+  {"set": "EG-1", "id": "EG-1-T-2", "name": "EG-1 T 2", "group": "T", "algs": ["F' R' F R2 U R' U' R U R'", "U2 R U2 R' F R U' R' F' R U R' U'", "U2 R U' R' F R U' R' F R U R' F' U'"]},
+  {"set": "EG-1", "id": "EG-1-T-3", "name": "EG-1 T 3", "group": "T", "algs": ["U R U' R2 F R U R U2 R'", "U' R' F R2 U' R' U' R' F2 R U2", "U' L' U L2 F' L' U' L' U2 L U2"]},
+  {"set": "EG-1", "id": "EG-1-T-4", "name": "EG-1 T 4", "group": "T", "algs": ["U2 R' U F R2 U' R2 U' F U' R", "U' R2 B2 U' R' U' R U' R' U R' U2 D", "U2 R U' R' F' U' F R' F' R F"]},
+  {"set": "EG-1", "id": "EG-1-T-5", "name": "EG-1 T 5", "group": "T", "algs": ["U' R' F' R2 U R' F' R U R'", "U R U R2 F' R F R' F' R U2"]},
+  {"set": "EG-1", "id": "EG-1-T-6", "name": "EG-1 T 6", "group": "T", "algs": ["U2 R U' R' U2 F R U2 R' F", "U2 R' F R2 U R' F' U2 R' F R F' U2", "U' R U R' F R U R' F U' R U' R' U2"]},
+  {"set": "EG-1", "id": "EG-1-U-1", "name": "EG-1 U 1", "group": "U", "algs": ["U' R U R' U R U R2 F R2 U' R'", "U' R U R2 F' R2 U' R' U' R U' R'", "U' R U' R2 F R2 U R' U' R U' R'", "D U2 R2 U' R' U' R U' R' U R' D'"]},
+  {"set": "EG-1", "id": "EG-1-U-2", "name": "EG-1 U 2", "group": "U", "algs": ["U' R U R' F' U' R U R' U' F R' F' R"]},
+  {"set": "EG-1", "id": "EG-1-U-3", "name": "EG-1 U 3", "group": "U", "algs": ["F' U2 R U2 R' U2 F", "U2 R U' R2 F2 R F' U R U R'", "R U R' U F' R U R' U' R U R2 F2 R"]},
+  {"set": "EG-1", "id": "EG-1-U-4", "name": "EG-1 U 4", "group": "U", "algs": ["U R' F R F' R' F R2 U' R'", "U' R U' R' F R U' R2 F R U2"]},
+  {"set": "EG-1", "id": "EG-1-U-5", "name": "EG-1 U 5", "group": "U", "algs": ["U2 R U' R' U R U' R' U' F R U' R'", "U R' F R F' U R U' R' F R U' R' U'", "U2 L F' L' U L F' L' U L' U' L F U2", "F U' R' F2 R F' U2 F' U2"]},
+  {"set": "EG-1", "id": "EG-1-U-6", "name": "EG-1 U 6", "group": "U", "algs": ["U2 R' F R U' R' F R U' R U R' F' U2", "U' L F' L' F U' L' U L F' L' U L U", "F' U R U2 R' F U2 F U2"]},
+  {"set": "EG-1", "id": "EG-1-SA", "name": "EG-1 Solved", "group": "Oriented", "algs": ["R D R' B' R D R' D' R' B R2 D' R' D'", "R' B R B' R D2 R' D R D2 R'", "R D R' D' R' B R2 D' R' D' R D R' B'"]},
+  {"set": "EG-1", "id": "EG-1-AA", "name": "EG-1 Adjacent", "group": "Oriented", "algs": ["R2 U' R2 U2 F2 U' R2", "U2 D2 R2 U' B2 U2 R2 U' R2 U2 D2"]},
+  {"set": "EG-1", "id": "EG-1-DA", "name": "EG-1 Diagonal", "group": "Oriented", "algs": ["R2 U R2 U' R2 U R2 U' R2", "U2 D R' D R' F2 R D' R D'"]},
+  {"set": "EG-2", "id": "EG-2-Anti-Sune-1", "name": "EG-2 Anti-Sune 1", "group": "Anti-Sune", "algs": ["F R2 U R' U2 R U R2 U F'", "U2 R' U2 R2 U' R' U R' F R F R2 U", "R U2 R' F R' F' R U' R U' R F2 R2 U'"]},
+  {"set": "EG-2", "id": "EG-2-Anti-Sune-2", "name": "EG-2 Anti-Sune 2", "group": "Anti-Sune", "algs": ["U2 R' F' R U' R' F2 R' F2 R2", "D2 U R U2 R' U' R U' R B2 R2 U", "R' U' R U' R' U2 R' F2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-Anti-Sune-3", "name": "EG-2 Anti-Sune 3", "group": "Anti-Sune", "algs": ["U2 R' F R F' R U R B2 R2", "D2 U2 R' F R F' R U R F2 R2 U2", "U2 L' U L F' R U R B2 R2", "U2 L' U L F2 L2 F R U R'"]},
+  {"set": "EG-2", "id": "EG-2-Anti-Sune-4", "name": "EG-2 Anti-Sune 4", "group": "Anti-Sune", "algs": ["U2 F' L F L' U2 L' U2 L' B2 L2", "U' R' U R' F R2 F R2 F' U", "U2 F' R U R' U2 R' F2 R' F2 R2"]},
+  {"set": "EG-2", "id": "EG-2-Anti-Sune-5", "name": "EG-2 Anti-Sune 5", "group": "Anti-Sune", "algs": ["R' U' R U' R' U' R' F2 R F' R", "U2 F R F' U R2 F' R U' R U2", "U2 R U2 R' U2 R' F R F R2 F2"]},
+  {"set": "EG-2", "id": "EG-2-Anti-Sune-6", "name": "EG-2 Anti-Sune 6", "group": "Anti-Sune", "algs": ["U2 R2 F2 R F R F' R U R'", "R2 F2 R U L U' R U L' U2", "U2 L' U' L U L F' L' F L' U' L U' L' U2 L' B2 L2 U", "U R U R2 F' R F R U' R2 F R' F2 R2 U'"]},
+  {"set": "EG-2", "id": "EG-2-H-1", "name": "EG-2 H 1", "group": "H", "algs": ["R2 F U2 F2 R2 F' R2", "R U' R' F R' F' R2 U' R' F R' F' R' F2 R2", "U' F R U R' U' R U R' U' R U R' U' F' R2 F2 R2 U'", "U' F2 R U2 R2 F2 R' F2 U"]},
+  {"set": "EG-2", "id": "EG-2-H-2", "name": "EG-2 H 2", "group": "H", "algs": ["U R2 B2 U2 R' U2 R2", "U' R2 U2 R' U2 B2 R2", "D2 U R2 U2 R' U2 F2 R2"]},
+  {"set": "EG-2", "id": "EG-2-H-3", "name": "EG-2 H 3", "group": "H", "algs": ["R' U' R U2 R2 F' R U' F R", "U2 R U R' U R U R' F R' F' R' F2 R2 U", "U R' U' F R U' R U R' U2 R' F U'"]},
+  {"set": "EG-2", "id": "EG-2-H-4", "name": "EG-2 H 4", "group": "H", "algs": ["U' R U2 B2 R' U R U' B R'", "D2 U2 F R2 U' R2 U' R2 U R2 F R2 F2 U", "D2 U R U' R' F U2 R2 F' R F' R U'"]},
+  {"set": "EG-2", "id": "EG-2-L-1", "name": "EG-2 L 1", "group": "L", "algs": ["U L2 B2 L U' L' U L F' L F", "D2 U R2 B2 R2 F R' F' R U R U' R' U2", "U R' U' R' F' R U' R U' R' F R U", "U F U' R U R U' R' U R F'"]},
+  {"set": "EG-2", "id": "EG-2-L-2", "name": "EG-2 L 2", "group": "L", "algs": ["U2 F2 R2 F R U R' U' R' F R", "D2 U2 R2 B2 R' U R U' R' F R' F' U2", "D2 R U' R' U R U' R' F R' F' R2 U R B2 R2"]},
+  {"set": "EG-2", "id": "EG-2-L-3", "name": "EG-2 L 3", "group": "L", "algs": ["U2 R2 U' R U2 R' U2 R U' F2 R2", "U R' U' F2 R U2 R' U2 F R U2", "U2 R2 F2 R U R' U2 R U' R' U R U' R2 U2", "D2 U' R U R' U R U' R' U R U' R' U R U2 R B2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-L-4", "name": "EG-2 L 4", "group": "L", "algs": ["U R U2 R2 F R F' R U2 R B2 R2", "D2 U' R' U' R U R' F' R U R' U' R' F' R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-L-5", "name": "EG-2 L 5", "group": "L", "algs": ["U F R' F' R U R U' R B2 R2", "D2 U F R' F' R U R U' R F2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-L-6", "name": "EG-2 L 6", "group": "L", "algs": ["U2 F' R U R' U' R' F R' F2 R2"]},
+  {"set": "EG-2", "id": "EG-2-Pi-1", "name": "EG-2 Pi 1", "group": "Pi", "algs": ["F U' R U2 R U' R' U R' F'", "U' R' U' R' F R F' R U' R' U2 R' F2 R2 U2", "U' F2 U' F2 R U2 R F2 U' R2", "R' F' U' F U' R U R' U R' F2 R2 U'"]},
+  {"set": "EG-2", "id": "EG-2-Pi-2", "name": "EG-2 Pi 2", "group": "Pi", "algs": ["R U2 R2 U R' F2 R2 F'", "R U' R2 U R2 U R2 U' R' F2 R2", "R' U2 R2 U' R' F2 R2 F'", "D2 R' U R2 U' R2 U' R2 U R B2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-Pi-3", "name": "EG-2 Pi 3", "group": "Pi", "algs": ["U F R2 U' R2 U R2 U R2 F R2 F2 U2", "U2 R' F' U R' F R2 U2 R' U R U2", "U' R U' R U' R' U R' F R2 F R2 F2", "U' R U' R U' R' U R' F R2 F' R2 F2 R2"]},
+  {"set": "EG-2", "id": "EG-2-Pi-4", "name": "EG-2 Pi 4", "group": "Pi", "algs": ["U2 R' F R F' R U' R' U' R U' R F2 R2", "U R U' F U' F' R F2 U2 R' U", "R U' R' F L' U L U R' F R' F2 R2 U2", "R U' R' F R' F R U R' F R' F2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-Pi-5", "name": "EG-2 Pi 5", "group": "Pi", "algs": ["U' R' F' R' F2 R2 U R' U2 R U", "U F U R U' R' U R U' R2 F' R U R U' R F2 R2 U'", "D2 U F R' F' R U2 R U' R' U R U2 R B2 R2 U"]},
+  {"set": "EG-2", "id": "EG-2-Pi-6", "name": "EG-2 Pi 6", "group": "Pi", "algs": ["U R' U2 R U' R2 F2 R F R U'", "R U2 R' U' R U R' U2 R' F R F' R2 F2 R2", "D2 R U2 R' U' R U R' U2 R' F R F' R2 B2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-Sune-1", "name": "EG-2 Sune 1", "group": "Sune", "algs": ["U' F U' R2 U' R' U2 R U' R2 F' U'", "R2 F2 R U R U' R' F R' F' R2 U R' U' R U", "D2 U' R' F R2 F' U' R' U' R2 U R B2 R2", "U' R' F R2 F' U' R' U' R2 U R F2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-Sune-2", "name": "EG-2 Sune 2", "group": "Sune", "algs": ["U' R2 F2 R U2 R U R' U R", "D2 R U R' U R U2 R B2 R2 U'", "D2 R2 B2 R' U R' U R U2 R' U'", "U' R' U2 R U R' U R' F2 R2"]},
+  {"set": "EG-2", "id": "EG-2-Sune-3", "name": "EG-2 Sune 3", "group": "Sune", "algs": ["R U' R' F R' F' R' F2 R2", "R U' R' F2 R2 F' L' U' L"]},
+  {"set": "EG-2", "id": "EG-2-Sune-4", "name": "EG-2 Sune 4", "group": "Sune", "algs": ["F R' F' R U2 R U2 R B2 R2", "D2 U F R2 F' R2 F' R U' R U"]},
+  {"set": "EG-2", "id": "EG-2-Sune-5", "name": "EG-2 Sune 5", "group": "Sune", "algs": ["R' U R' F R2 U' F R' F'", "U2 R' F R' F2 R U R U R' U R U2", "D' R' U R' F R2 D' R U' R' U'", "R' F2 R U2 R U' R' F R2 F2 R2"]},
+  {"set": "EG-2", "id": "EG-2-Sune-6", "name": "EG-2 Sune 6", "group": "Sune", "algs": ["R2 B2 R' U' R' F R' F' R", "U2 D2 R2 F2 R' U' R' F R' F' R", "U2 R U' R U' R' U R' U' F R' F' R2 B2 R2", "R U R' U' R' F R F' R U R' U R U2 R B2 R2 U'"]},
+  {"set": "EG-2", "id": "EG-2-T-1", "name": "EG-2 T 1", "group": "T", "algs": ["U R' F' R U R U' R' F' R2 F2", "D2 U' F R F' R U R' U' R B2 R2", "U' F R F' U' R' U' R' F2 R2 U"]},
+  {"set": "EG-2", "id": "EG-2-T-2", "name": "EG-2 T 2", "group": "T", "algs": ["U F R' U2 R' U' R U2 F'", "U' R U R' U' R' F R F' R2 F2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-T-3", "name": "EG-2 T 3", "group": "T", "algs": ["R' U R U2 R2 F' R U' R", "U R' U R' F U' R U R2 U'", "R U2 R' U' R U' R2 U2 R U R' U R' F2 R2 U", "D2 U2 R' U R' U2 R U2 R' U R2 U' R B2 R2 U"]},
+  {"set": "EG-2", "id": "EG-2-T-4", "name": "EG-2 T 4", "group": "T", "algs": ["R2 F2 R U' F R' F' R U R", "U R U2 R2 F R F' R U' R' U R U2 R F2 R2 U", "D2 U2 R2 B2 R2 F R U R' U' F'", "F2 R2 F U' R' F R F"]},
+  {"set": "EG-2", "id": "EG-2-T-5", "name": "EG-2 T 5", "group": "T", "algs": ["U' R' U2 R U' R' F R' F R F' R", "R' U R U2 R2 F R F' R' F2 R2 U2", "U R' F2 R U' R' U R' F R U' R U2"]},
+  {"set": "EG-2", "id": "EG-2-T-6", "name": "EG-2 T 6", "group": "T", "algs": ["U R' U2 R' F2 R F2 R", "D2 U2 F R U R' U' R U' R' U' R U R' F' R2 B2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-U-1", "name": "EG-2 U 1", "group": "U", "algs": ["R2 U2 R U R' U F' R U' R", "U' F U' R U2 R U' R' U2 R' U' F'", "U' R' U R' F U' R U' R U2 R2 U", "U' R' U R' F U' R U' R' U2 R2 U'"]},
+  {"set": "EG-2", "id": "EG-2-U-2", "name": "EG-2 U 2", "group": "U", "algs": ["U F U R U' R' F R2 F2", "U' F R U R' U' F R2 F2 U2"]},
+  {"set": "EG-2", "id": "EG-2-U-3", "name": "EG-2 U 3", "group": "U", "algs": ["R' F' U' R U2 R' U F R", "U2 R' U' R U R' F2 R U' R' U R U2", "D2 R U R' U' R B2 R' U R U' R'", "U' F R' F' R U' R U' R' U2 R U' R F2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-U-4", "name": "EG-2 U 4", "group": "U", "algs": ["R' F' U' F U2 L' U2 R U' L", "U' R2 F2 R U R U2 R2 F R F' R U2", "F R U R' U' F R U R' U' F R U R F2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-U-5", "name": "EG-2 U 5", "group": "U", "algs": ["U2 R2 B2 R' U R' U' R' F R F'", "D2 R' F R2 U' R' F R' F' R U R' F' R' F2 R2", "D2 R' U R' F R F' R U2 R' U R' F2 R2 U2"]},
+  {"set": "EG-2", "id": "EG-2-U-6", "name": "EG-2 U 6", "group": "U", "algs": ["U2 R2 F2 R F' R U L F' L' F", "D2 U2 R2 B2 R2 F R F' R U R' U' R' U2", "R U' R2 F R F' R U R' U' R U R F2 R2 U2", "U2 R2 F2 R F' R U R U' R' F"]},
+  {"set": "EG-2", "id": "EG-2-SD", "name": "EG-2 Solved", "group": "Oriented", "algs": ["R D' R' D' B2 D' R D R' D B2", "B R D' R' D' R D R' B' R D R' D' R' B R B'"]},
+  {"set": "EG-2", "id": "EG-2-AD", "name": "EG-2 Adjacent", "group": "Oriented", "algs": ["U2 R' U R' F2 R F' R", "R' F R' F2 R U' R U2"]},
+  {"set": "EG-2", "id": "EG-2-DD", "name": "EG-2 Diagonal", "group": "Oriented", "algs": ["R2 F2 R2", "U2 D2 R2 B2 R2"]}
+];
+
+</script>
+    <script>const twoBundle={cube:window.Cube,cases:window.CASES};</script>
+    <script>
+const pocketTiles = ['', 'B1', 'B0', '', 'L0', 'U0', 'U1', 'R1', 'L1', 'U2', 'U3', 'R0', '', 'F0', 'F1', ''];
+const pocketAngles = ['', 'U', 'U2', "U'"];
+const sideOrder = 'FRBL';
+function pocketPatterns(c, oll) {
+  const patterns = new Set();
+  for (const move of pocketAngles) {
+    const s = Cube.state(Cube.inverse(alg(c)) + ' ' + move);
+    for (let i = 0; i < (oll ? 1 : 4); i++) {
+      patterns.add(
+        pocketTiles
+          .map((pos) => {
+            if (!pos) return '-';
+            const f = s[pos[0]][pos[1]];
+            if (oll) return f === 'U' ? 'U' : 'X';
+            return f === 'U' ? f : sideOrder[(sideOrder.indexOf(f) + i) % 4];
+          })
+          .join(''),
+      );
+    }
+  }
+  return patterns;
+}
+function orientationCount(c) {
+  return pocketPatterns(c, true).size;
+}
+function barCounts(c) {
+  const s = Cube.state(Cube.inverse(alg(c)));
+  return [0, 2].map((i) => [...sideOrder].filter((f) => s[f][i] === s[f][i + 1]).length);
+}
+function openPocketFinder(set, choose) {
+  const oll = set === 'OLL',
+    pbl = set === 'PBL';
+  const colors = {
+    U: ['Yellow', '#ffda38'],
+    F: ['Green', '#20c68c'],
+    R: ['Orange', '#ff922e'],
+    B: ['Blue', '#4593ff'],
+    L: ['Red', '#f74f45'],
+    X: ['Other', '#a9acb2'],
+  };
+  const choices = oll ? ['U', 'X'] : ['U', ...sideOrder];
+  const rows = CASES.filter((c) => c.set === set).map((c) => ({
+    c,
+    states: pbl ? barCounts(c) : [...pocketPatterns(c, oll)],
+  }));
+  let selected = 'U',
+    tiles = Array(16).fill('');
+  const bars = ['Top layer', 'Bottom layer']
+    .map(
+      (name) =>
+        `<label>${name}<select><option value="">Unknown</option><option value="4">Four bars · solved layer</option><option value="1">One bar · adjacent swap</option><option value="0">No bars · diagonal swap</option></select></label>`,
+    )
+    .join('');
+  dialog(
+    set + ' case finder',
+    `<div class="pf2"><section>${
+      pbl
+        ? `<p>Hold the two solid faces on top and bottom. Count matching horizontal sticker pairs across the four sides in each layer.</p>${bars}`
+        : `<p>${oll ? 'Mark all four yellow stickers. Choose Other to rule out a spot.' : 'Hold yellow on top. Paint the top face and the side strips using the colors on your cube.'} Tap again to erase.</p>
+  <div class="palette">${choices.map((f) => `<button title="${colors[f][0]}" aria-label="${colors[f][0]}" data-ink="${f}" style="background:${colors[f][1]}">${colors[f][0][0]}</button>`).join('')}</div>
+  <div class="paintgrid">${pocketTiles.map((p, i) => (p ? `<button aria-label="Sticker ${p}" data-place="${i}">+</button>` : '<span></span>')).join('')}</div>`
+    }
+  <div class="heading"><small>${pbl ? 'Match bars to diagram' : 'Front at bottom'}</small><button class="link" id="wipe">Clear</button></div>
+  </section><section><p role="status"></p><div class="matches"></div></section></div>`,
+  );
+  const root = modal.querySelector('.pf2'),
+    selects = [...root.querySelectorAll('select')];
+  function refresh() {
+    root
+      .querySelectorAll('[data-ink]')
+      .forEach((b) => b.setAttribute('aria-pressed', b.dataset.ink === selected));
+    root.querySelectorAll('[data-place]').forEach((b) => {
+      const ink = tiles[b.dataset.place];
+      b.style.background = ink ? colors[ink][1] : '';
+      b.textContent = ink ? colors[ink][0][0] : '+';
+      b.style.color = ink ? '#141518' : '';
+    });
+    const output = root.querySelector('.matches');
+    output.replaceChildren();
+    let n = 0;
+    for (const { c, states } of rows) {
+      const direct = pbl && selects.every((b, i) => !b.value || +b.value === states[i]);
+      const reverse = pbl && selects.every((b, i) => !b.value || +b.value === states[1 - i]);
+      if (
+        pbl ? !direct && !reverse : !states.some((state) => tiles.every((ink, i) => !ink || ink === state[i]))
+      )
+        continue;
+      const b = document.createElement('button');
+      b.innerHTML =
+        Cube.diagram(c, record(c).index) +
+        '<span>' +
+        c.name +
+        '<small>' +
+        (pbl && !direct ? 'Flip the cube first' : bottomCue(c, alg(c)) || 'Hold as shown') +
+        '</small></span>';
+      b.onclick = () => {
+        modal.close();
+        choose(c);
+      };
+      output.append(b);
+      n++;
+    }
+    const solved =
+      (pbl && selects.every((s) => s.value === '4')) ||
+      (oll && [5, 6, 9, 10].every((i) => tiles[i] === 'U') && tiles.filter((v) => v === 'U').length === 4);
+    root.querySelector('[role=status]').textContent = n
+      ? n + ' matching ' + (n === 1 ? 'case' : 'cases')
+      : solved
+        ? pbl
+          ? 'Align the layers to finish.'
+          : 'Top oriented. Continue to PBL.'
+        : 'No matches. Check the colors and set.';
+  }
+  for (const s of selects) s.onchange = refresh;
+  root.querySelectorAll('[data-ink]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        selected = b.dataset.ink;
+        refresh();
+      }),
+  );
+  root.querySelectorAll('[data-place]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const i = b.dataset.place;
+        tiles[i] = tiles[i] === selected ? '' : selected;
+        refresh();
+      }),
+  );
+  root.querySelector('#wipe').onclick = () => {
+    tiles.fill('');
+    selects.forEach((b) => (b.value = ''));
+    refresh();
+  };
+  refresh();
+}
+function bottomCue(c, sequence) {
+  if (c.set !== 'EG-1') return '';
+  const { L } = Cube.state(Cube.inverse(sequence));
+  return 'Bottom bar on the ' + (L[2] === L[3] ? 'left' : 'back');
+}
+
+</script>
+    <script>
+/* Visual OLL lookup. Color relationships follow the top view in cube.js. */
+(() => {
+  'use strict';
+  // Each row is one physical cubie, with only one possible yellow sticker.
+  const pieces = [
+    ['U0','B2','L0'], ['U1','B1'], ['U2','B0','R2'], ['U3','L1'],
+    ['U5','R1'], ['U6','F0','L2'], ['U7','F1'], ['U8','F2','R0']
+  ];
+  const faces = {U:'Top',B:'Back',R:'Right',F:'Front',L:'Left'};
+  const layout = [
+    null,'B2','B1','B0',null,
+    'L0','U0','U1','U2','R2',
+    'L1','U3','U4','U5','R1',
+    'L2','U6','U7','U8','R0',
+    null,'F0','F1','F2',null
+  ];
+  const cues = ['Ready as shown', 'Start with U′', 'Start with U2', 'Start with U'];
+  let index;
+  function buildIndex() {
+    return window.CASES.filter(c=>c.set==='OLL').map(c=>({
+      c, angles:['','U','U2',"U'"].map(turn=>{
+        const state = Cube.state(Cube.inverse(c.algs[0])+' '+turn);
+        return pieces.map(piece=>piece.find(([f,i])=>state[f][i]===state.U[4]));
+      })
+    }));
+  }
+  const css = `
+  html:has(.oll-find[open]){overflow:hidden}
+  dialog.oll-find{width:min(710px,calc(100vw - 24px));max-width:none;max-height:90dvh;padding:0;background:#111315;color:#f5f6f8;border:1px solid #343639;border-radius:20px;box-shadow:0 24px 80px #0009;font:14px/1.5 Inter,system-ui,sans-serif;margin:auto;overflow:auto;color-scheme:dark}
+  .oll-find::backdrop{background:#060708bd;backdrop-filter:blur(5px)}
+  .oll-find *{box-sizing:border-box}
+  .oll-find button{appearance:none;cursor:pointer;font:inherit;margin:0;padding:0;color:inherit;border:none;background:none;display:flex;align-items:center;justify-content:center;border-radius:9px}
+  .oll-find button:focus-visible{outline:2px solid #c8b4ff;outline-offset:2px}
+  .oll-find .of-head,.oll-find .of-tools,.oll-find .of-count{display:flex;align-items:center;justify-content:space-between}
+  .oll-find .of-head{padding:18px 22px 0}
+  .oll-find h2{font-size:22px;font-weight:650;letter-spacing:-.6px;margin:0}
+  .oll-find .of-close{width:35px;height:35px;background:#1c1e21}
+  .oll-find p{margin:7px 22px 18px;color:#b9bec6;font-size:14px}
+  .oll-find .of-body{display:grid;grid-template-columns:255px minmax(0,1fr);gap:28px;padding:0 22px 22px}
+  .oll-find .of-grid{display:grid;grid-template-columns:.62fr repeat(3,1fr) .62fr;grid-template-rows:.62fr repeat(3,1fr) .62fr;gap:4px;aspect-ratio:1;width:100%;margin:10px auto 5px}
+  .oll-find .of-grid button,.oll-find .of-center{background:#383c41;border:1px solid #474b50;border-radius:6px}
+  .oll-find .of-grid button[aria-pressed=true],.oll-find .of-center{background:#ffda38;border-color:#ffda38}
+  .oll-find .of-grid button:hover{filter:brightness(1.2)}
+  .oll-find .of-front{display:block;text-align:center;font-size:10px;font-weight:650;letter-spacing:1.8px;color:#a2a8b0;margin-bottom:12px}
+  .oll-find .of-tools{gap:7px;font-size:12px;color:#bec2ca}
+  .oll-find .of-tools button{border:1px solid #343639;height:34px;padding:0 12px;color:#eee;font-weight:550}
+  .oll-find .of-tools button:disabled{cursor:default;opacity:.45}
+  .oll-find .of-progress{margin-right:auto}
+  .oll-find .of-count{font-weight:600;gap:8px;margin:0 0 9px;flex-wrap:wrap}
+  .oll-find .of-count small{font-size:11px;font-weight:450;color:#a2a8b0}
+  .oll-find .of-list{display:flex;flex-direction:column;gap:6px;max-height:min(335px,57dvh);overflow:auto;scrollbar-width:thin;padding:3px;margin:-3px}
+  .oll-find .of-choice{width:100%;background:#1c1e21;border:1px solid #343639;padding:9px 12px;flex-shrink:0;gap:12px;text-align:left;justify-content:flex-start;line-height:1.4}
+  .oll-find .of-choice[hidden]{display:none}
+  .oll-find .of-choice svg{width:46px;height:46px;flex:none}
+  .oll-find .of-choice b{font-size:14px;font-weight:600;display:block}
+  .oll-find .of-choice small{font-size:12px;color:#c8b4ff;display:block}
+  .oll-find .of-choice strong{margin-left:auto;font-size:21px;font-weight:400;color:#acb1ba}
+  .oll-find .of-choice:hover,.oll-find .of-tools button:enabled:hover,.oll-find .of-close:hover{border-color:#c8b4ff;background:#242829}
+  .oll-find .of-note{color:#bcc1ca;background:#1c1e21;border-radius:10px;padding:16px}
+  .oll-find .of-note b{display:block;color:#f5f5f5;margin-bottom:3px}
+  @media(max-width:660px){
+    .oll-find .of-head{padding:13px 16px 0}
+    .oll-find p{margin:6px 16px 11px;font-size:13px}
+    .oll-find .of-body{grid-template-columns:1fr;gap:15px;padding:0 16px 16px}
+    .oll-find .of-grid{max-width:220px;margin:4px auto}
+    .oll-find .of-front{margin-bottom:7px}
+    .oll-find .of-list{max-height:28dvh}
+    .oll-find .of-tools{max-width:280px;margin:auto}
+    .oll-find .of-choice{padding:7px 10px}
+  }`;
+  window.openFinder = function openFinder(onSelect) {
+    if(document.querySelector('.oll-find[open]'))return;
+    index ||= buildIndex();
+    const dialog=document.createElement('dialog');
+    dialog.className='oll-find';
+    dialog.setAttribute('aria-labelledby','of-title');
+    const selected=Array(8).fill(null), history=[];
+    dialog.innerHTML=`<style>${css}</style>
+      <div class="of-head"><h2 id="of-title">OLL finder</h2>
+        <button class="of-close" aria-label="Close finder"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l12 12M4 16L16 4"/></svg></button>
+      </div>
+      <p>Tap the yellow stickers on the top and side strips. Leave any you’re unsure of blank.</p>
+      <div class="of-body">
+        <div>
+          <div class="of-grid" role="group" aria-label="Yellow sticker positions, front at bottom">${layout.map(id=>{
+            if(!id)return '<span></span>';
+            if(id==='U4')return '<span class="of-center" aria-label="Yellow center"></span>';
+            return `<button data-pos="${id}" aria-pressed="false" aria-label="${faces[id[0]]} sticker ${Number(id[1])+1}"></button>`;
+          }).join('')}</div>
+          <span class="of-front">FRONT</span>
+          <div class="of-tools"><span class="of-progress"></span><button class="of-undo">Undo</button><button class="of-clear">Clear</button></div>
+        </div>
+        <div>
+          <div class="of-count"><span role="status"></span><small>All four angles checked</small></div>
+          <div class="of-list"></div>
+        </div>
+      </div>`;
+    const $=s=>dialog.querySelector(s);
+    const list=$('.of-list'), squares=[...dialog.querySelectorAll('[data-pos]')];
+    const undo=$('.of-undo'),clear=$('.of-clear');
+    // Keep previews mounted so a sticker tap only needs to filter the list.
+    list.innerHTML=index.map(({c},i)=>
+      `<button class="of-choice" data-match="${i}">${Cube.diagram(c)}<span><b>${c.name}</b><small></small></span><strong aria-hidden="true">›</strong></button>`
+    ).join('')+'<div class="of-note" hidden></div>';
+    const rows=[...list.querySelectorAll('.of-choice')], note=$('.of-note');
+    list.onclick=e=>{
+      const button=e.target.closest('[data-match]');
+      if(!button)return;
+      const {c}=index[Number(button.dataset.match)];
+      dialog.close();
+      dialog.remove();
+      onSelect(c);
+    };
+    function update() {
+      const count=selected.filter(Boolean).length;
+      for(const square of squares)square.setAttribute('aria-pressed',String(selected.includes(square.dataset.pos)));
+      $('.of-progress').textContent=`${count} of 8 pieces`;
+      clear.disabled=!count;
+      undo.disabled=!history.length;
+      let n=0;
+      index.forEach(({c,angles},k)=>{
+        const valid=angles.map(a=>selected.every((p,i)=>!p||a[i]===p));
+        const angle=valid.indexOf(true);
+        rows[k].hidden=angle<0;
+        if(angle<0)return;
+        n++;
+        const cue=valid.filter(Boolean).length===1||count===8?cues[angle]:c.group;
+        rows[k].querySelector('small').textContent=cue;
+      });
+      const solved=!n&&selected.every(p=>!p||p[0]==='U');
+      $('[role=status]').textContent=solved?'OLL complete':n===1?'1 matching case':`${n} matching cases`;
+      note.hidden=n!==0;
+      if(!n)note.innerHTML=solved?
+        '<b>All stickers face up</b>Skip OLL and continue to PLL.':
+        '<b>Check your pattern</b>These stickers don’t match an OLL case. Check the side strips or undo the last change.';
+      list.scrollTop=0;
+    }
+    for(const square of squares)square.onclick=()=>{
+      const id=square.dataset.pos, i=pieces.findIndex(piece=>piece.includes(id));
+      history.push(selected.slice());
+      selected[i]=selected[i]===id?null:id;
+      update();
+    };
+    clear.onclick=()=>{history.push(selected.slice());selected.fill(null);update();};
+    undo.onclick=()=>{if(history.length)Object.assign(selected,history.pop());update();};
+    $('.of-close').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.onclick=e=>{
+      if(e.target!==dialog)return;
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+    };
+    document.body.append(dialog);
+    update();
+    dialog.showModal();
+  };
+})();
+
+</script>
+    <script>
+// Ada · Two-sided PLL recognition using all legal top-layer adjustments.
+(() => {
+  'use strict';
+  const ring='FRBL', colors={F:'#20c68c',R:'#ff922e',B:'#4593ff',L:'#f74f45'};
+  const names={F:'Green',R:'Orange',B:'Blue',L:'Red'};
+  const adjustments=['','U',"U'",'U2'];
+  const rotate=(face,n)=>ring[(ring.indexOf(face)+n+4)%4];
+  function patterns(seq){
+    // Solve from this exact position with pre, the displayed sequence, then post.
+    // Post turns relabel the top row cyclically relative to the fixed centers.
+    const variants=new Map();
+    for(const pre of adjustments)for(const post of adjustments){
+      const s=Cube.state(Cube.inverse([pre,seq,post].join(' ')));
+      const row=s.F.slice(0,3).concat(s.R.slice(0,3)).join('');
+      if(!variants.has(row))variants.set(row,{row,pre,post});
+    }
+    return [...variants.values()];
+  }
+  const css=`
+    html:has(.pll-find[open]){overflow:hidden}
+    dialog.pll-find{width:min(735px,calc(100vw - 24px));max-width:none;max-height:90dvh;background:#111315;color:#f5f6f8;border:1px solid #343639;border-radius:20px;margin:auto;padding:20px 22px;box-shadow:0 24px 80px #0009;font:14px/1.5 Inter,system-ui,sans-serif;overflow:auto;color-scheme:dark}
+    .pll-find::backdrop{background:#060708bd;backdrop-filter:blur(5px)}
+    .pll-find *{box-sizing:border-box}
+    .pll-find button{cursor:pointer;background:none;color:inherit;border:0;border-radius:9px;padding:0;display:flex;align-items:center;justify-content:center;font:inherit;margin:0}
+    .pll-find button:focus-visible{outline:2px solid #c8b4ff;outline-offset:2px}
+    .pll-find .pf-head,.pll-find .pf-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .pll-find h2{font-size:22px;letter-spacing:-.6px;font-weight:650;margin:0}
+    .pll-find .pf-close{height:34px;width:34px;background:#1c1e21}
+    .pll-find p{margin:7px 0 18px;line-height:1.5;color:#b9bec6;font-size:14px}
+    .pll-find .pf-body{display:grid;grid-template-columns:284px minmax(0,1fr);gap:24px}
+    .pll-find .pf-bar{font-size:13px;font-weight:600;margin-bottom:10px}
+    .pll-find .pf-bar small{font-size:11px;font-weight:400;color:#a6aab1}
+    .pll-find .pf-palette{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:2px 0 14px}
+    .pll-find .pf-palette button{flex-direction:column;padding:6px 0;gap:4px;font-size:12px;border:1px solid #36393e;color:#ced2db}
+    .pll-find .pf-palette button[aria-pressed=true]{background:#24282c;border-color:#f5f6f8;color:#fff}
+    .pll-find .pf-palette i{display:block;width:26px;height:26px;background:var(--paint);border-radius:6px}
+    .pll-find .pf-faces{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .pll-find .pf-faces span{font-size:11px;display:block;color:#b8bcc2;text-align:center;margin-bottom:5px;letter-spacing:1.2px}
+    .pll-find .pf-row{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+    .pll-find .pf-row button{transition:none;aspect-ratio:1;background:var(--paint,#373b40);color:#101214;border-radius:6px;font-weight:650}
+    .pll-find .pf-row button:empty:before{content:'+';color:#aaafb5;font-weight:400;font-size:20px}
+    .pll-find .pf-center{display:flex;justify-content:center;gap:6px;align-items:center;font-size:12px;color:#afb6be;margin:5px 0 16px}
+    .pll-find .pf-center i{width:13px;height:13px;border-radius:3px}
+    .pll-find .pf-tools{display:flex;gap:7px;justify-content:space-between}
+    .pll-find .pf-tools button{border:1px solid #343639;height:34px;font-size:12px;padding:0 9px;gap:5px}
+    .pll-find .pf-tools button:first-child{margin-right:auto}
+    .pll-find button:disabled{opacity:.4;cursor:default}
+    .pll-find .pf-list{display:flex;flex-direction:column;gap:6px;max-height:min(318px,55dvh);overflow:auto;scrollbar-width:thin;padding:3px;margin:-3px}
+    .pll-find .pf-list button{display:flex;justify-content:flex-start;gap:12px;padding:9px 12px;text-align:left;background:#1c1e21;border:1px solid #343639;flex-shrink:0}
+    .pll-find .pf-list svg{width:48px;height:48px;flex:none}
+    .pll-find .pf-list b{font-size:14px;display:block}
+    .pll-find .pf-list small{display:block;color:#c8b4ff;font-size:12px}
+    .pll-find .pf-list strong{margin-left:auto;color:#acb1ba;font-weight:400;font-size:21px}
+    .pll-find .pf-list button:hover,.pll-find .pf-tools button:enabled:hover,.pll-find .pf-close:hover{background:#242829;border-color:#c8b4ff}
+    .pll-find .pf-note{font-size:13px;background:#1c1e21;color:#bcc1ca;border-radius:10px;padding:14px}
+    .pll-find .pf-note b{color:#f5f5f5}
+    @media(max-width:665px){
+      dialog.pll-find{padding:13px 15px}
+      .pll-find p{font-size:13px;margin:6px 0 12px}
+      .pll-find .pf-body{grid-template-columns:1fr;gap:16px}
+      .pll-find .pf-input{width:min(100%,290px);margin:auto}
+      .pll-find .pf-list{max-height:29dvh}
+      .pll-find .pf-bar{margin-bottom:7px}
+      .pll-find .pf-center{margin-bottom:9px}
+      .pll-find .pf-tools button{padding:0 7px}
+    }`;
+  window.openPLL=function openPLL(onSelect){
+    if(document.querySelector('.pll-find[open]'))return;
+    const cases=CASES.filter(c=>c.set==='PLL').map(c=>{
+      const i=typeof record==='function'?record(c).index:0;
+      return {c,patterns:patterns(c.algs[i]),diagram:Cube.diagram(c,i)};
+    });
+    const skips=patterns('');
+    const dialog=document.createElement('dialog');
+    dialog.className='pll-find';
+    dialog.setAttribute('aria-labelledby','pf-title');
+    dialog.innerHTML=`<style>${css}</style>
+      <div class="pf-head"><h2 id="pf-title">PLL finder</h2><button class="pf-close" aria-label="Close finder"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l12 12M4 16L16 4"/></svg></button></div>
+      <p>Hold yellow on top and match the centers below. Choose a color, then tap the stickers in the top row of each face. Tap again to erase.</p>
+      <div class="pf-body">
+        <div class="pf-input">
+          <div class="pf-bar">Sticker color<small id="pf-progress"></small></div>
+          <div class="pf-palette" role="group" aria-label="Sticker color">${[...ring].map(f=>`<button data-paint="${f}"><i style="--paint:${colors[f]}"></i>${names[f]}</button>`).join('')}</div>
+          <div class="pf-faces">${['Front','Right'].map((side,n)=>`<div><span>${side.toUpperCase()}</span><div class="pf-row">${[0,1,2].map(i=>`<button data-tile="${n*3+i}"></button>`).join('')}</div><div class="pf-center"></div></div>`).join('')}</div>
+          <div class="pf-tools"><button id="pf-change">↻ Change front</button><button id="pf-undo">Undo</button><button id="pf-clear">Clear</button></div>
+        </div>
+        <div>
+          <div class="pf-bar"><span role="status"></span><small>All angles checked</small></div>
+          <div class="pf-list"></div>
+        </div>
+      </div>`;
+    const $=s=>dialog.querySelector(s),all=s=>[...dialog.querySelectorAll(s)];
+    const list=$('.pf-list'), undo=$('#pf-undo'),clear=$('#pf-clear'),history=[];
+    let paint='F',front=0,tiles=Array(6).fill('');
+    function select(f){
+      paint=f;
+      all('[data-paint]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.paint===f)));
+    }
+    function save(){history.push([front,tiles.slice()]);}
+    function update(){
+      const count=tiles.filter(Boolean).length;
+      $('#pf-progress').textContent=count+' of 6 stickers';
+      clear.disabled=!count;
+      undo.disabled=!history.length;
+      all('.pf-center').forEach((el,i)=>{
+        const f=ring[(i+front)%4];
+        el.innerHTML=`<i style="background:${colors[f]}"></i>${names[f]} center`;
+      });
+      all('[data-tile]').forEach((b,i)=>{
+        const f=tiles[i];
+        b.setAttribute('aria-label',`${i<3?'Front':'Right'} sticker ${1+i%3}, ${names[f]||'blank'}`);
+        b.style.setProperty('--paint',colors[f]||'');
+        b.textContent=f?names[f][0]:'';
+      });
+      const match=({row})=>tiles.every((f,i)=>!f||rotate(row[i],front)===f);
+      const results=[];
+      for(const {c,patterns,diagram} of cases){
+        const valid=patterns.filter(match);
+        if(!valid.length)continue;
+        const {pre,post}=valid[0];
+        const angle=valid.length>1?c.group:!pre&&!post?'Ready as shown':`Before ${pre||'–'} · After ${post||'–'}`;
+        results.push(`<button data-pll="${c.id}">${diagram}<span><b>${c.name}</b><small>${angle}</small></span><strong aria-hidden="true">›</strong></button>`);
+      }
+      const skip=skips.filter(match);
+      const n=results.length;
+      $('[role=status]').textContent=n===1?'1 matching case':!n&&skip.length?'PLL skip':n+' matching cases';
+      if(!n){
+        const note=skip.length?skip[0].post?`<b>Only ${skip[0].post} remains</b>Turn the upper face to finish.`:'<b>Already solved</b>No upper-layer turn needed.':'<b>Check your pattern</b>Confirm the center colors and sticker order, or undo the last change.';
+        list.innerHTML=`<div class="pf-note">${note}</div>`;
+      }else list.innerHTML=results.join('')+(count&&skip.length?'<div class="pf-note">A PLL skip is also possible. Fill in more stickers to check.</div>':'');
+      list.scrollTop=0;
+    }
+    all('[data-paint]').forEach(b=>b.onclick=()=>select(b.dataset.paint));
+    all('[data-tile]').forEach((b,i)=>b.onclick=()=>{save();tiles[i]=tiles[i]===paint?'':paint;update();});
+    $('#pf-change').onclick=()=>{save();front=(front+1)%4;update();};
+    clear.onclick=()=>{save();tiles.fill('');update();};
+    undo.onclick=()=>{if(history.length)[front,tiles]=history.pop();update();};
+    list.onclick=e=>{
+      const b=e.target.closest('[data-pll]');
+      if(!b)return;
+      const item=cases.find(x=>x.c.id===b.dataset.pll).c;
+      dialog.close();dialog.remove();onSelect(item);
+    };
+    $('.pf-close').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.onclick=e=>{
+      if(e.target!==dialog)return;
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+    };
+    document.body.append(dialog);select(paint);update();dialog.showModal();
+  };
+})();
+
+</script>
+    <script>
+(() => {
+  const css = document.createElement('style');
+  css.textContent=`
+  body:has(.cf-detail[open]){overflow:hidden}
+  dialog.cf-detail{background:#1c1e21;color:#f4f5f5;color-scheme:dark;padding:0;width:min(812px,94vw);max-width:none;max-height:94dvh;border:1px solid #393b3e;box-shadow:0 25px 100px #0008;border-radius:22px;margin:auto;overflow:auto;font:500 14px/1.5 Inter,Arial,sans-serif;overscroll-behavior:contain}
+  dialog.cf-detail::backdrop{background:#050608b8;backdrop-filter:blur(6px)}
+  .cf-detail *{box-sizing:border-box}
+  .cf-detail :is(button,select){font:inherit;color:inherit;cursor:pointer;letter-spacing:normal;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:none;border-radius:9px;padding:0 10px;height:38px;transition:background .14s}
+  .cf-detail button:disabled{opacity:.32;cursor:auto}
+  .cf-detail button:hover:not(:disabled),.cf-detail select:hover{background:#35383c}
+  .cf-detail :is(button,select,textarea,summary):focus-visible{outline:2px solid #c8b4ff;outline-offset:1px}
+  .cf-detail .cd-row{display:flex;align-items:center;gap:8px}
+  .cf-detail .cd-head,.cf-detail .cd-foot{padding:20px 24px}
+  .cf-detail .cd-head{border-bottom:1px solid #343639}
+  .cf-detail .cd-head strong{display:block;font-size:23px;line-height:1.3;font-weight:680;letter-spacing:-.6px}
+  .cf-detail .cd-head small{font-size:13px;color:#acb0b6}
+  .cf-detail .cd-head small b{color:#c8b4ff;font-weight:600}
+  .cf-detail .cd-end{margin-left:auto}
+  .cf-detail .cd-icon{padding:0;width:38px;flex-shrink:0}
+  .cf-detail button svg{width:19px;height:19px}
+  .cf-detail button[aria-pressed="true"] svg{color:#c8b4ff;fill:currentColor}
+  .cf-detail .cd-body{display:grid;grid-template-columns:1fr 1.1fr;align-items:stretch;gap:24px;padding:24px}
+  .cf-detail .cd-stage{border-radius:15px;padding:12px;background:radial-gradient(ellipse at center,#25282a 0%,#121416 76%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;border:1px solid #303236}
+  .cf-detail .cd-toolbar{width:100%;justify-content:space-between;color:#babec3;font-size:13px;font-variant-numeric:tabular-nums}
+  .cf-detail .cd-model{display:flex;justify-content:center;align-items:center;min-height:210px;padding:10px 0}
+  .cf-detail .cd-model svg{width:205px;height:205px;overflow:visible;filter:drop-shadow(0 10px 12px #07070766)}
+  .cf-detail .cd-steps{display:flex;gap:8px;align-items:center;padding:5px 0}
+  .cf-detail .cd-primary{background:#c8b4ff;color:#131712;font-weight:650}
+  .cf-detail button.cd-primary:hover:not(:disabled){background:#ccff8d}
+  .cf-detail .cd-steps .cd-primary{border-radius:50%;width:44px;height:44px}
+  .cf-detail .cd-info{display:flex;flex-direction:column;justify-content:center;gap:18px;min-width:0}
+  .cf-detail .cd-muted{color:#a9afb6;font-size:13px}
+  .cf-detail .cd-label{color:#dce0e3;font-size:14px;font-weight:600}
+  .cf-detail button.cd-copy{color:#c8b4ff;font-size:13px;height:33px}
+  .cf-detail .cd-copy svg{width:16px;height:16px}
+  .cf-detail .cd-notation,.cf-detail .cd-setup{font-family:ui-monospace,'SFMono-Regular',Consolas,monospace}
+  .cf-detail .cd-notation{display:flex;flex-wrap:wrap;gap:3px 1px;padding:6px 0}
+  .cf-detail .cd-notation button{min-width:24px;font-size:21px;font-weight:600;height:34px;padding:0 5px;border-radius:5px}
+  .cf-detail .cd-notation button.cd-done{color:#a6c985}
+  .cf-detail .cd-notation button.cd-current{color:#c8b4ff;background:#314325}
+  .cf-detail .cd-setup{color:#c9cdd1;line-height:1.65;font-size:15px;padding-top:4px}
+  .cf-detail .cd-rule{border-top:1px solid #383a3d;padding-top:13px}
+  .cf-detail .cd-foot{border-top:1px solid #343639}
+  .cf-detail .cd-foot button{height:42px;padding:0 16px}
+  .cf-detail select{width:auto;margin-top:0;border:1px solid #414347;font-size:14px;background:#232528}
+  .cf-detail summary{cursor:pointer;color:#c9cdd1;line-height:28px;font-size:14px}
+  .cf-detail summary:hover,.cf-detail summary::marker{color:#c8b4ff}
+  .cf-detail summary.has-note:after{content:"";display:inline-block;margin:0 0 2px 8px;width:6px;height:6px;border-radius:50%;background:#c8b4ff}
+  .cf-detail textarea{display:block;width:100%;margin:8px 0 0;padding:10px 12px;color:inherit;font:400 16px/1.45 Inter,Arial,sans-serif;border:1px solid #414347;border-radius:9px;background:#141618;resize:vertical;scroll-margin-bottom:78px}
+  .cf-detail textarea::placeholder{color:#9fa4aa}
+  .cf-detail .cd-toolbar select{height:32px;font-size:13px;padding:0 5px}
+  @media(max-width:680px){
+    dialog.cf-detail{border-radius:17px;max-height:96dvh}
+    .cf-detail .cd-body{grid-template-columns:1fr;padding:14px;gap:14px}
+    .cf-detail .cd-head,.cf-detail .cd-foot{padding:12px 14px}
+    .cf-detail .cd-head strong{font-size:20px}
+    .cf-detail .cd-model{min-height:0;padding:0}
+    .cf-detail .cd-model svg{width:clamp(112px,19dvh,164px);height:auto}
+    .cf-detail .cd-stage{padding:3px 10px}
+    .cf-detail .cd-info{gap:9px}
+    .cf-detail .cd-rule{padding-top:6px}
+    .cf-detail .cd-foot .cd-muted{display:none}
+    .cf-detail .cd-foot{position:sticky;bottom:0;background:#1c1e21}
+    .cf-detail .cd-notation button{font-size:18px;padding:0 4px}
+    .cf-detail .cd-foot button{padding:0 11px}
+    .cf-detail .cd-head{gap:2px}
+  }`;
+  document.head.append(css);
+  window.showDetail=(c,api)=>{
+    const dlg=document.createElement('dialog');
+    const icon=api.icon;
+    const button=(id,label,symbol,extra='')=>`<button data-do="${id}" class="cd-icon ${extra}" aria-label="${label}" title="${label}">${icon(symbol)}</button>`;
+    const copy=(id,label)=>`<button data-do="${id}" class="cd-copy" aria-label="Copy ${label}">${icon('copy')} Copy</button>`;
+    dlg.className='cf-detail';
+    dlg.setAttribute('aria-labelledby','cd-name');
+    dlg.innerHTML=`<div class="cd-head cd-row">
+      <div><strong id="cd-name"></strong><small><b>${c.set}</b> &nbsp;·&nbsp; <span id="cd-group"></span></small></div>
+      ${button('save','Bookmark case','bookmark','cd-end')}${button('close','Close details','close')}
+    </div>
+    <div class="cd-body">
+      <div class="cd-stage">
+        <div class="cd-row cd-toolbar">
+          ${button('rotate','Rotate view','rotate')}
+          <span id="cd-count"></span>
+          <select aria-label="Playback speed" id="cd-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </div>
+        <div class="cd-model"></div>
+        <div class="cd-steps">
+          ${button('prev','Previous move','left')}${button('play','Play','play','cd-primary')}${button('next','Next move','right')}
+        </div>
+      </div>
+      <div class="cd-info">
+        <div class="cd-row">
+          ${c.algs.length>1?`<select id="cd-variant" aria-label="Algorithm version">${c.algs.map((_,i)=>`<option value="${i}">Algorithm ${i+1} of ${c.algs.length}</option>`).join('')}</select>`:'<span class="cd-label">Algorithm</span>'}
+          <span class="cd-end cd-muted" id="cd-moves"></span>
+        </div>
+        <div>
+          <div class="cd-notation"></div>
+          <div class="cd-row"><span class="cd-muted">Select a move to jump to it</span><span class="cd-end"></span>${copy('alg','algorithm')}</div>
+        </div>
+        <div class="cd-rule">
+          <div class="cd-row"><span class="cd-label">Setup from solved</span><span class="cd-end"></span>${copy('setup','setup')}</div>
+          <div class="cd-setup"></div>
+        </div>
+        <details class="cd-rule">
+          <summary>Personal notes</summary>
+          <textarea id="cd-notes" aria-label="Personal notes" rows="3" placeholder="Recognition cues, grips, reminders…"></textarea>
+        </details>
+      </div>
+    </div>
+    <div class="cd-foot cd-row"><label for="cd-status" class="cd-muted">Status</label>
+       <select id="cd-status" aria-label="Learning status"><option>New</option><option>Learning</option><option>Learned</option></select>
+       <button data-do="practice" class="cd-primary cd-end">${icon('play')} Practice</button>
+    </div>`;
+    const el=s=>dlg.querySelector(s), control=id=>el('[data-do="'+id+'"]');
+    let step=0,angle=0,timer=null,alg,seq;
+    el('#cd-name').textContent=c.name;
+    el('#cd-group').textContent=c.group;
+    const saveState=()=>control('save').setAttribute('aria-pressed',String(api.get().saved));
+    saveState();
+    el('#cd-status').value=api.get().status;
+    el('#cd-status').onchange=e=>api.set({status:e.target.value});
+    const notes=el('#cd-notes');
+    notes.value=api.get().notes||'';
+    const flagNote=()=>el('summary').classList.toggle('has-note',!!notes.value.trim());
+    flagNote();
+    notes.oninput=()=>{flagNote();api.set({notes:notes.value});};
+    el('details').ontoggle=e=>{
+      if(e.target.open)notes.scrollIntoView({block:'nearest'});
+    };
+    let motion;
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const interval=()=>620/Number(el('#cd-speed').value);
+    function showStep(from=step) {
+      cancelAnimationFrame(motion);
+      const model=el('.cd-model');
+      if(Math.abs(from-step)===1&&!reduced.matches) {
+        const start=performance.now(),duration=Math.min(465,interval()*.68);
+        const draw=now=>{
+          const p=Math.max(0,Math.min(1,(now-start)/duration));
+          const eased=p*p*(3-2*p);
+          model.innerHTML=Cube.frame(alg,Math.min(step,from),angle,step>from?eased:1-eased);
+          if(p<1)motion=requestAnimationFrame(draw);
+        };
+        motion=requestAnimationFrame(draw);
+      } else model.innerHTML=Cube.view(alg,step,angle);
+      el('#cd-count').textContent=step+' / '+seq.length;
+      el('.cd-notation').querySelectorAll('button').forEach((b,i)=>{
+        b.className=i===step-1?'cd-current':i<step?'cd-done':'';
+        b.setAttribute('aria-current',i===step-1?'step':'false');
+      });
+      control('prev').disabled=step===0;
+      control('next').disabled=step===seq.length;
+    }
+    function playing(on) {
+      clearInterval(timer);timer=null;
+      if(on) {
+        if(step===seq.length) {step=0;showStep();}
+        timer=setInterval(()=>{
+          step++;
+          showStep(step-1);
+          if(step===seq.length)playing(false);
+        },interval());
+      }
+      const label=on?'Pause':'Play';
+      control('play').innerHTML=icon(label.toLowerCase());
+      control('play').setAttribute('aria-label',label);
+      control('play').title=label;
+    }
+    function go(n,animate=true) {
+      const from=step;
+      playing(false);
+      step=Math.max(0,Math.min(n,seq.length));
+      showStep(animate?from:step);
+    }
+    function variant(i) {
+      alg=c.algs[i];seq=Cube.tokens(alg);
+      if(c.set==='EG-1')el('#cd-group').textContent=c.group+' · '+bottomCue(c,alg);
+      angle=0;
+      if(el('#cd-variant'))el('#cd-variant').value=String(i);
+      const moves=seq.filter(t=>!/[xyz]/.test(t)).length;
+      el('#cd-moves').textContent=moves+' moves';
+      el('.cd-notation').innerHTML=seq.map((m,i)=>`<button data-step="${i+1}" title="Move ${i+1}">${m}</button>`).join('');
+      el('.cd-setup').textContent=Cube.inverse(alg);
+      go(0,false);
+    }
+    if(el('#cd-variant'))el('#cd-variant').onchange=e=>{
+      const index=Number(e.target.value);api.set({index});variant(index);
+    };
+    el('#cd-speed').onchange=()=>{if(timer)playing(true);};
+    const actions={
+      play:()=>playing(!timer),prev:()=>go(step-1),next:()=>go(step+1),
+      rotate:()=>{angle=(angle+1)%4;showStep();},
+      close:()=>dlg.close(),practice:()=>{dlg.close();api.practice();},
+      save:()=>{api.set({saved:!api.get().saved});saveState();}
+    };
+    dlg.onclick=async e=>{
+      const b=e.target.closest('button');
+      if(!b){
+        if(e.target===dlg){
+          const r=dlg.getBoundingClientRect();
+          if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
+        }
+        return;
+      }
+      if(b.dataset.step)return go(Number(b.dataset.step));
+      const action=b.dataset.do;
+      if(actions[action])return actions[action]();
+      if(action==='alg'||action==='setup') {
+        let success=false;
+        try {success=await api.copy(action==='alg'?alg:Cube.inverse(alg))!==false;} catch {}
+        b.innerHTML=success?icon('check')+' Copied':'Copy failed';
+        setTimeout(()=>b.innerHTML=icon('copy')+' Copy',1200);
+      }
+    };
+    dlg.onkeydown=e=>{
+      if(e.target.matches('select,textarea'))return;
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        e.preventDefault();go(step+(e.key==='ArrowRight'?1:-1));
+      }
+    };
+    dlg.onclose=()=>{cancelAnimationFrame(motion);clearInterval(timer);dlg.remove();};
+    document.body.append(dlg);variant(api.get().index||0);dlg.showModal();
+  };
+})();
+
+</script>
+    <script>
+// Progress dashboard and practice history by Ada.
+(() => {
+  'use strict';
+  const styles = `
+  #cf-progress{--pg-ink:#c8b4ff;--pg-muted:#a6aab1;--pg-line:#343639;font-variant-numeric:tabular-nums;padding-bottom:38px}
+  #cf-progress .heading{flex-wrap:wrap;gap:12px}
+  #cf-progress .box{min-width:0;padding:22px;margin:0}
+  #cf-progress h2{font-size:19px;letter-spacing:-.45px;line-height:1.3;margin:0;font-weight:650}
+  #cf-progress .pg-stats,#cf-progress .pg-panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+  #cf-progress .pg-panels{grid-template-columns:1.15fr 1fr}
+  #cf-progress .pg-stat{display:flex;flex-direction:column;gap:7px}
+  #cf-progress .pg-stat strong{font-size:clamp(23px,2.5vw,34px);letter-spacing:-1px;font-weight:600}
+  #cf-progress .pg-stat:first-child strong{color:var(--pg-ink)}
+  #cf-progress .pg-stat span,#cf-progress .pg-row{font-size:14px;font-weight:550}
+  #cf-progress .pg-stat small,#cf-progress .pg-row small,#cf-progress p,#cf-progress time,#cf-progress .pg-nav{font-size:13px;color:var(--pg-muted);font-weight:400}
+  #cf-progress p{line-height:1.6;margin:10px 0}
+  #cf-progress .pg-row,#cf-progress .pg-head,#cf-progress .pg-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  #cf-progress .pg-group{padding-top:19px}
+  #cf-progress .pg-track{display:flex;height:8px;border-radius:20px;background:var(--pg-line);overflow:hidden;margin-top:9px}
+  #cf-progress .pg-track span:first-child{background:var(--pg-ink)}
+  #cf-progress .pg-track span:last-child{background:#94bafc}
+  #cf-progress .pg-row small{display:inline-flex;align-items:center;gap:6px}
+  #cf-progress .pg-row i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pg-ink)}
+  #cf-progress .pg-row i+ i{margin-left:7px;background:#94bafc}
+  #cf-progress .pg-next{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;height:100%;min-height:170px;padding-top:14px}
+  #cf-progress .pg-preview{display:flex;gap:10px}
+  #cf-progress .pg-preview svg{width:52px;height:52px}
+  #cf-progress .pg-next b{font-size:17px;margin-top:12px}
+  #cf-progress .pg-buttons{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+  #cf-progress .pg-buttons .link{display:flex;align-items:center;gap:4px;font-size:14px}
+  #cf-progress .pg-head select{font:inherit;font-size:13px;background:#17191d;color:#efefef;border:1px solid var(--pg-line);border-radius:9px;padding:8px 12px;width:auto;margin:0}
+  #cf-progress table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px;text-align:left}
+  #cf-progress td,#cf-progress th{padding:13px 5px;border-bottom:1px solid var(--pg-line)}
+  #cf-progress th{color:var(--pg-muted);font-weight:500;font-size:12px}
+  #cf-progress td:first-child,#cf-progress th:first-child{padding-left:0}
+  #cf-progress td:last-child,#cf-progress th:last-child{text-align:right;padding-right:0}
+  #cf-progress .pg-case{font:inherit;color:inherit;font-weight:600;padding:0;background:none;border:0;cursor:pointer;text-align:left}
+  #cf-progress .pg-case:hover{color:var(--pg-ink);text-decoration:underline}
+  #cf-progress .pg-ok{color:var(--pg-ink)}
+  #cf-progress .pg-miss{color:#ff9685}
+  #cf-progress .pg-nav{margin-top:14px}
+  #cf-progress .pg-nav div{display:flex;gap:12px}
+  #cf-progress .pg-nav [disabled]{opacity:.35;cursor:default}
+  #cf-progress .pg-mobile{display:none}
+  @media(max-width:850px){
+    #cf-progress .pg-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #cf-progress .pg-panels{grid-template-columns:1fr}
+    #cf-progress .pg-next{padding-top:8px;min-height:0}
+  }
+  @media(max-width:610px){
+    #cf-progress .box{padding:16px}
+    #cf-progress .pg-stats,#cf-progress .pg-panels{gap:10px;margin-bottom:10px}
+    #cf-progress .pg-stat{padding:13px}
+    #cf-progress .pg-stat small,#cf-progress .pg-row small{font-size:11px}
+    #cf-progress .pg-stat span{font-size:13px}
+    #cf-progress .pg-wide{display:none}
+    #cf-progress .pg-mobile{display:block;font-size:11px;margin-top:4px;color:var(--pg-muted)}
+    #cf-progress table{font-size:12px}
+    #cf-progress td,#cf-progress th{padding:10px 3px}
+    #cf-progress .pg-row{gap:6px}
+    #cf-progress .pg-head select{max-width:100%;font-size:12px}
+  }`;
+  const seconds=t=>(t/1000).toFixed(2)+'s';
+  const stat=(heading,value,caption)=>`<div class="box pg-stat"><span>${heading}</span><strong>${value}</strong><small>${caption}</small></div>`;
+  window.progress=function progress(){
+    const modes=['Recognition','Execution'];
+    const history=db.history.filter(h=>byId(h.id)&&modes.includes(h.mode)&&Number.isFinite(h.date)&&Number.isFinite(h.time)).sort((a,b)=>b.date-a.date);
+    const missed={};
+    const averages=modes.map(mode=>{
+      const attempts=history.filter(h=>h.mode===mode);
+      const correct=attempts.filter(h=>h.ok);
+      const latest=new Map();
+      for(const h of attempts)if(!latest.has(h.id))latest.set(h.id,h.ok);
+      missed[mode]=[...latest].filter(([,ok])=>!ok).map(([id])=>byId(id));
+      const mean=correct.length?seconds(correct.reduce((total,h)=>total+h.time,0)/correct.length):'—';
+      return stat(mode,mean,attempts.length?`Avg. of ${correct.length} correct`:'No times yet');
+    }).join('');
+    const learning=CASES.filter(c=>record(c).status==='Learning');
+    const learned=CASES.filter(c=>record(c).status==='Learned');
+    const review=[...new Set(modes.flatMap(mode=>missed[mode]))];
+    const examples=(review.length?review:learning.length?learning:(puzzle===2?['OLL','PBL','CLL'].map(set=>CASES.find(c=>c.set===set)):['OLL-27','PLL-T','F2L-4'].map(id=>byId(id)))).slice(0,3);
+    const setRows=sets.map(set=>{
+      const n=CASES.filter(c=>c.set===set).length;
+      const a=learned.filter(c=>c.set===set).length,b=learning.filter(c=>c.set===set).length;
+      return `<div class="pg-group"><div class="pg-row"><span>${set} · ${n}</span><small><i></i>${a} learned <i></i>${b} learning</small></div>
+          <div class="pg-track" aria-hidden="true"><span style="width:${100*a/n}%"></span><span style="width:${100*b/n}%"></span></div></div>`;
+    }).join('');
+    const pct=history.length?Math.round(100*history.filter(h=>h.ok).length/history.length)+'% correct':'No attempts yet';
+    main.innerHTML=`<section id="cf-progress"><style>${styles}</style>
+      <div class="heading"><h1>Progress</h1><button class="primary" data-act="page:trainer">${icon('play')} Practice</button></div>
+      <div class="pg-stats">
+        ${stat('Cases learned',learned.length+' / '+CASES.length,learning.length+' in progress')}
+        ${stat('Attempts',history.length,pct)}
+        ${averages}
+      </div>
+      <div class="pg-panels">
+        <section class="box"><h2>Progress by set</h2>${setRows}</section>
+        <section class="box"><div class="pg-next">
+          <div class="pg-preview">${examples.map(c=>Cube.diagram(c)).join('')}</div>
+          <h2 style="margin-top:13px">${review.length?'Review mistakes':learning.length?'Keep learning':history.length?'Keep practicing':'Start your first session'}</h2>
+          <p>${review.length?'Retry the cases you missed on your latest attempt in each mode.':learning.length?'Practice the cases you marked as learning.':history.length?'Explore the library and choose another case to learn.':'Practice a case to record your times and see what to review.'}</p>
+          <div class="pg-buttons">${review.length?
+            modes.filter(m=>missed[m].length).map(m=>`<button class="link" data-review="${m}">${icon('rotate')}${m} (${missed[m].length})</button>`).join(''):
+            learning.length?`<button class="link" data-review="learning">Practice ${learning.length} ${learning.length===1?'case':'cases'} ${icon('right')}</button>`:
+            `<button class="link" data-act="page:library">Browse library ${icon('right')}</button>`}
+          </div>
+        </div></section>
+      </div>
+      <section class="box">
+        <div class="pg-head"><h2>Practice history</h2>${history.length?`<select aria-label="Filter history by mode"><option value="">All modes</option><option>Recognition</option><option>Execution</option></select>`:''}</div>
+        <div id="pg-history"></div>
+      </section>
+    </section>`;
+    const panel=main.querySelector('#cf-progress');
+    panel.querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>{
+      const mode=b.dataset.review;
+      if(mode==='learning')start(learning);else start(missed[mode],mode);
+    });
+    const filter=panel.querySelector('select'), output=panel.querySelector('#pg-history');
+    const dateFormat=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    function renderPage(offset=0,focus=false){
+      const rows=filter?.value?history.filter(h=>h.mode===filter.value):history;
+      const end=Math.min(rows.length,offset+8);
+      const body=rows.slice(offset,end).map(h=>{
+        const c=byId(h.id), date=dateFormat.format(h.date);
+        return `<tr><td><button class="pg-case" data-history="${c.id}">${c.name}</button><time class="pg-mobile">${date}</time></td>
+          <td class="pg-wide"><time>${date}</time></td><td>${h.mode}</td>
+          <td class="${h.ok?'pg-ok':'pg-miss'}">${h.ok?'Correct':'Missed'}</td><td>${h.device==='Stackmat'?stackmat.time(h.time)+'s':seconds(h.time)}</td></tr>`;
+      }).join('');
+      output.innerHTML=rows.length?`<table aria-label="Attempts, newest first" tabindex="-1"><thead><tr><th>Case</th><th class="pg-wide">When</th><th>Mode</th><th>Result</th><th>Time</th></tr></thead><tbody>${body}</tbody></table>
+       <div class="pg-nav"><span role="status">${offset+1}–${end} of ${rows.length}</span>
+       ${rows.length>8?`<div><button class="link" data-shift="-8" ${offset?'':'disabled'}>Previous</button><button class="link" data-shift="8" ${end===rows.length?'disabled':''}>Next</button></div>`:''}</div>`:
+       `<p>${history.length?'No attempts in this mode yet.':'Your attempts will appear here after you train.'}</p>`;
+      if(focus)output.querySelector('table')?.focus();
+    }
+    output.onclick=e=>{
+      const button=e.target.closest('button');
+      if(!button)return;
+      if(button.dataset.history)detail(byId(button.dataset.history));
+      if(button.dataset.shift) {
+        const current=Number(output.dataset.offset||0)+Number(button.dataset.shift);
+        output.dataset.offset=current;
+        renderPage(current,true);
+      }
+    };
+    if(filter)filter.onchange=()=>{output.dataset.offset=0;renderPage();};
+    renderPage();
+  };
+})();
+
+</script>
+    <script>
+// Wired Stackmat UART, 1200 baud, 8N1. Audio stays inside the worklet.
+function stackmatReceiver() {
+  class Serial {
+    constructor(send) {
+      this.send = send;
+      this.bit = -1;
+      this.packet = '';
+      this.period = sampleRate / 1200;
+      this.edge = 0;
+      this.level = 0;
+      this.peak = 0;
+      this.dc = 0;
+    }
+    sample(x) {
+      this.dc += (x - this.dc) * .015 / this.period;
+      x -= this.dc;
+      this.peak = Math.max(Math.abs(x), this.peak * (1 - .035 / this.period));
+      const threshold = Math.max(.001, this.peak * .2);
+      const level = x > threshold ? 1 : x < -threshold ? -1 : this.level;
+      if (level !== this.level) {
+        this.level = level;
+        this.edge = 0;
+      }
+      // Sample halfway through each run of equal bits. Resync at each edge.
+      this.edge++;
+      if (!level || this.edge > this.period * 16) return;
+      if (this.edge >= this.period * .5) {
+        this.decode(level);
+        this.edge -= this.period;
+      }
+    }
+    decode(level) {
+      if (this.last === level) this.run++;
+      else {
+        if (this.run >= 10) {
+          this.idle = this.last;
+          this.packet = '';
+          this.bit = -1;
+        }
+        this.run = 1;
+        this.last = level;
+      }
+      if (!this.idle) return;
+      const one = level === this.idle;
+      if (this.bit === -1) {
+        if (!one) { this.byte = 0; this.bit = 0; }
+      } else if (this.bit < 8) {
+        if (one) this.byte |= 1 << this.bit;
+        this.bit++;
+      } else {
+        this.bit = -1;
+        if (!one) { this.packet = ''; return; }
+        this.packet = (this.packet + String.fromCharCode(this.byte)).slice(-10);
+        const m = this.packet.match(/([ IACSLR])(\d[0-5]\d{4})(.)(?:\n\r|\r\n)$/);
+        if (!m) return;
+        const digits=m[2];
+        if ([...digits].reduce((a,b)=>a+Number(b),64)!==m[3].charCodeAt(0)) return;
+        this.send({head:m[1],ms:Number(digits[0])*60000+Number(digits.slice(1))});
+        this.packet='';
+      }
+    }
+  }
+  registerProcessor('wired-timer', class extends AudioWorkletProcessor {
+    constructor() {super();this.serial=new Serial(p=>this.port.postMessage(p))}
+    process(inputs) {
+      const samples=inputs[0][0];
+      if(samples)for(const x of samples)this.serial.sample(x);
+      return true;
+    }
+  })
+}
+
+const stackmat=(()=>{
+  let active=null;
+  const time=ms=>(ms/1000).toFixed(3);
+  function close(){
+    const a=active;
+    active=null;
+    if(!a)return;
+    clearTimeout(a.timeout);
+    a.stream?.getTracks().forEach(t=>t.stop());
+    a.node?.disconnect();
+    a.ctx?.close().catch(()=>{});
+  }
+  async function connect(id,notify,receive){
+    close();
+    const a=active={};
+    function fail(message){if(active===a){close();notify(message,false)}}
+    if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext)
+      return fail('Audio input unavailable. Open Cubeflow in a secure browser window using HTTPS or localhost.');
+    notify('Requesting access to the audio input…',true);
+    try{
+      const ctx=a.ctx=new AudioContext();
+      if(!ctx.audioWorklet)return fail('This browser does not support audio worklets. Try current Chrome or Edge.');
+      await ctx.resume();
+      if(a!==active)return;
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,noiseSuppression:false,autoGainControl:false,echoCancellation:false}});
+      if(a!==active){stream.getTracks().forEach(t=>t.stop());return}
+      a.stream=stream;
+      stream.getAudioTracks()[0].onended=()=>fail('Input disconnected. Reconnect your cable.');
+      const url=URL.createObjectURL(new Blob(['('+stackmatReceiver.toString()+')()'],{type:'text/javascript'}));
+      try{await ctx.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+      if(a!==active)return;
+      const node=a.node=new AudioWorkletNode(ctx,'wired-timer');
+      const source=a.source=ctx.createMediaStreamSource(stream);
+      node.port.onmessage=e=>{
+        if(a!==active)return;
+        clearTimeout(a.timeout);
+        a.timeout=setTimeout(()=>fail('Signal lost. Reset the timer and reconnect.'),1500);
+        receive(e.data);
+      };
+      source.connect(node);
+      node.connect(ctx.destination); // Outputs remain silent.
+      notify('Listening for timer data. Power on and reset the Stackmat.',true);
+      a.timeout=setTimeout(()=>fail('No signal. Check the cable and selected input, then try again.'),9000);
+    }catch(e){
+      fail(e.name==='NotAllowedError'?'Microphone access denied. Allow audio input in your browser settings.':'Cannot open the audio input. Check the selected device and try again.');
+    }
+  }
+  function panel(container,id,attempt){
+    container.innerHTML=`<label>Audio input<select class="sm-input"><option value="">System default</option></select></label>
+    <div class="sm-state" role="status">Disconnected</div>
+    <button type="button" class="secondary sm-toggle">${attempt?'Connect Stackmat':'Test signal'}</button>
+    <p>Use a microphone or line input. Allow microphone access when prompted. Audio is processed locally and never saved.</p>`;
+    const select=container.querySelector('select'),toggle=container.querySelector('button'),state=container.querySelector('[role=status]');
+    let listening=false,armed=false,last=0;
+    async function inputs(){
+      try{
+        const devices=await navigator.mediaDevices.enumerateDevices();
+        if(!container.isConnected)return;
+        const selected=select.value||id;
+        select.length=1;
+        for(const d of devices)if(d.kind==='audioinput'&&d.deviceId)
+          select.add(new Option(d.label||'Audio input '+select.length,d.deviceId));
+        if(selected&&![...select.options].some(o=>o.value===selected))select.add(new Option('Previously selected input',selected));
+        select.value=selected;
+      }catch{}
+    }
+    if(id){select.add(new Option('Previously selected input',id));select.value=id}
+    inputs();
+    function notify(message,on){
+      listening=on;
+      toggle.textContent=on?'Disconnect':attempt?'Connect Stackmat':'Test signal';
+      state.textContent=message;
+      state.classList.remove('good');
+      if(!on&&attempt&&attempt.phase==='wired'){
+        attempt.phase='ready';$('.clock').textContent='0.000';
+      }
+      if(on)inputs();
+    }
+    function packet({head,ms}){
+      state.classList.add('good');
+      state.textContent='Signal detected · '+time(ms)+' s';
+      if(!attempt||session!==attempt||!['ready','wired'].includes(attempt.phase))return;
+      if(!ms){
+        armed=true;last=0;attempt.phase='ready';
+        $('.clock').textContent='0.000';
+        state.textContent=head==='A'?'Ready · lift your hands':'Connected · start on the Stackmat';
+        return;
+      }
+      if(!armed){state.textContent='Connected · reset the Stackmat to zero';return}
+      attempt.phase='wired';
+      $('.clock').textContent=time(ms);
+      if(head==='S'||(ms===last&&head!==' ')){
+        armed=false;attempt.time=ms;attempt.device='Stackmat';
+        showGrade(attempt);
+      }
+      last=ms;
+    }
+    select.onchange=()=>{
+      id=select.value;
+      if(listening){close();notify('Input changed. Connect again.',false)}
+      if(attempt){db.audioInput=id;persist()}
+    };
+    toggle.onclick=()=>{
+      if(listening){close();notify('Disconnected',false)}
+      else{armed=false;last=0;connect(select.value,notify,packet)}
+    };
+    return ()=>{armed=false;last=0;if(listening)state.textContent='Reset the Stackmat to zero'};
+  }
+  return {panel,close,time,connect};
+})();
+window.addEventListener('pagehide',stackmat.close);
+
+</script>
+    <script>
+/* Cubeflow offline scramble worker. Embedded source, no imports or network requests.
+ * Includes an excerpt of @cubertimer/scrambler 0.3.0, https://github.com/raph4-lsk/scrambler
+ * Unused API, constraints and seeded randomness omitted.
+MIT License
+
+Copyright (c) 2026 Ange-Raphael
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+(() => {
+  'use strict';
+  function createEngine() {
+    // src/random.ts
+    var UINT32_RANGE = 2 ** 32;
+    function fromUint32(nextUint32) {
+      return (maxExclusive) => {
+        if (!Number.isInteger(maxExclusive) || maxExclusive < 1 || maxExclusive > UINT32_RANGE) {
+          throw new RangeError(`maxExclusive must be an integer in [1, 2^32], got ${maxExclusive}`);
+        }
+        const limit = UINT32_RANGE - UINT32_RANGE % maxExclusive;
+        for (; ; ) {
+          const value = nextUint32();
+          if (value < limit) return value % maxExclusive;
+        }
+      };
+    }
+    function cryptoRandom() {
+      const crypto = globalThis.crypto;
+      if (typeof crypto?.getRandomValues !== "function") {
+        throw new Error(
+          "crypto.getRandomValues is not available. In React Native, install expo-crypto or react-native-get-random-values, or pass your own random source."
+        );
+      }
+      const buffer = new Uint32Array(1);
+      return fromUint32(() => crypto.getRandomValues(buffer)[0]);
+    }
+    // src/puzzles/cube333/state.ts
+    var CORNER_COUNT = 8;
+    var EDGE_COUNT = 12;
+    var SOLVED = {
+      cp: [0, 1, 2, 3, 4, 5, 6, 7],
+      co: [0, 0, 0, 0, 0, 0, 0, 0],
+      ep: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    };
+    function multiply(a, b) {
+      return {
+        cp: b.cp.map((from) => a.cp[from]),
+        co: b.cp.map((from, i) => (a.co[from] + b.co[i]) % 3),
+        ep: b.ep.map((from) => a.ep[from]),
+        eo: b.ep.map((from, i) => (a.eo[from] + b.eo[i]) % 2)
+      };
+    }
+    function permutationParity(permutation) {
+      let parity = 0;
+      for (let i = 0; i < permutation.length; i++) {
+        for (let j = i + 1; j < permutation.length; j++) {
+          if (permutation[i] > permutation[j]) parity ^= 1;
+        }
+      }
+      return parity;
+    }
+
+    // src/puzzles/cube333/moves.ts
+    var FACES = ["U", "R", "F", "D", "L", "B"];
+    var QUARTER_TURNS = {
+      U: {
+        cp: [3, 0, 1, 2, 4, 5, 6, 7],
+        co: [0, 0, 0, 0, 0, 0, 0, 0],
+        ep: [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11],
+        eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      R: {
+        cp: [4, 1, 2, 0, 7, 5, 6, 3],
+        co: [2, 0, 0, 1, 1, 0, 0, 2],
+        ep: [8, 1, 2, 3, 11, 5, 6, 7, 4, 9, 10, 0],
+        eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      F: {
+        cp: [1, 5, 2, 3, 0, 4, 6, 7],
+        co: [1, 2, 0, 0, 2, 1, 0, 0],
+        ep: [0, 9, 2, 3, 4, 8, 6, 7, 1, 5, 10, 11],
+        eo: [0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0]
+      },
+      D: {
+        cp: [0, 1, 2, 3, 5, 6, 7, 4],
+        co: [0, 0, 0, 0, 0, 0, 0, 0],
+        ep: [0, 1, 2, 3, 5, 6, 7, 4, 8, 9, 10, 11],
+        eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      L: {
+        cp: [0, 2, 6, 3, 4, 1, 5, 7],
+        co: [0, 1, 2, 0, 0, 2, 1, 0],
+        ep: [0, 1, 10, 3, 4, 5, 9, 7, 8, 2, 6, 11],
+        eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      B: {
+        cp: [0, 1, 3, 7, 4, 5, 2, 6],
+        co: [0, 0, 1, 2, 0, 0, 2, 1],
+        ep: [0, 1, 2, 11, 4, 5, 6, 10, 8, 9, 3, 7],
+        eo: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1]
+      }
+    };
+    var MOVE_STATES = new Map(
+      FACES.flatMap((face) => {
+        const quarter = QUARTER_TURNS[face];
+        const half = multiply(quarter, quarter);
+        const prime = multiply(half, quarter);
+        return [
+          [`${face}1`, quarter],
+          [`${face}2`, half],
+          [`${face}3`, prime]
+        ];
+      })
+    );
+    function moveState(move) {
+      const state = MOVE_STATES.get(`${move.face}${move.amount}`);
+      if (!state) throw new RangeError(`Unknown move ${move.face}${move.amount}`);
+      return state;
+    }
+    function applyMoves(state, moves) {
+      return moves.reduce((current, move) => multiply(current, moveState(move)), state);
+    }
+    function invertMoves(moves) {
+      return [...moves].reverse().map((move) => ({ face: move.face, amount: 4 - move.amount }));
+    }
+
+    // src/puzzles/cube333/notation.ts
+    var SUFFIXES = { 1: "", 2: "2", 3: "'" };
+    function formatMoves(moves) {
+      return moves.map((move) => move.face + SUFFIXES[move.amount]).join(" ");
+    }
+
+    // src/puzzles/cube333/coordinates.ts
+    var TWIST_COUNT = 2187;
+    var FLIP_COUNT = 2048;
+    var SLICE_COUNT = 495;
+    var CORNER_PERM_COUNT = 40320;
+    var UD_EDGE_PERM_COUNT = 40320;
+    var SLICE_PERM_COUNT = 24;
+    var FIRST_SLICE_EDGE = 8;
+    var SLICE_EDGE_COUNT = 4;
+    var UD_EDGE_COUNT = 8;
+    function getTwist(co) {
+      let twist = 0;
+      for (let i = 0; i < CORNER_COUNT - 1; i++) twist = twist * 3 + co[i];
+      return twist;
+    }
+    function setTwist(twist) {
+      const co = new Array(CORNER_COUNT);
+      let total = 0;
+      for (let i = CORNER_COUNT - 2; i >= 0; i--) {
+        co[i] = twist % 3;
+        total += co[i];
+        twist = Math.floor(twist / 3);
+      }
+      co[CORNER_COUNT - 1] = (3 - total % 3) % 3;
+      return co;
+    }
+    function getFlip(eo) {
+      let flip = 0;
+      for (let i = 0; i < EDGE_COUNT - 1; i++) flip = flip * 2 + eo[i];
+      return flip;
+    }
+    function setFlip(flip) {
+      const eo = new Array(EDGE_COUNT);
+      let total = 0;
+      for (let i = EDGE_COUNT - 2; i >= 0; i--) {
+        eo[i] = flip % 2;
+        total += eo[i];
+        flip = Math.floor(flip / 2);
+      }
+      eo[EDGE_COUNT - 1] = total % 2;
+      return eo;
+    }
+    function getSlice(ep) {
+      return rankCombination(ep.map((edge) => edge >= FIRST_SLICE_EDGE));
+    }
+    function setSlice(slice) {
+      const occupied = unrankCombination(slice, EDGE_COUNT, SLICE_EDGE_COUNT);
+      let sliceEdge = FIRST_SLICE_EDGE;
+      let otherEdge = 0;
+      return occupied.map((isSlice) => isSlice ? sliceEdge++ : otherEdge++);
+    }
+    function getCornerPerm(cp) {
+      return rankPermutation(cp);
+    }
+    function getUDEdgePerm(ep) {
+      return rankPermutation(ep.slice(0, UD_EDGE_COUNT));
+    }
+    function getSlicePerm(ep) {
+      return rankPermutation(ep.slice(UD_EDGE_COUNT).map((edge) => edge - FIRST_SLICE_EDGE));
+    }
+    function choose(n, k) {
+      let result = 1;
+      for (let i = 0; i < k; i++) result = result * (n - i) / (i + 1);
+      return result;
+    }
+    function rankCombination(flags) {
+      let remaining = flags.filter(Boolean).length;
+      let rank = 0;
+      for (let p = 0; p < flags.length && remaining > 0; p++) {
+        if (flags[p]) remaining--;
+        else rank += choose(flags.length - 1 - p, remaining - 1);
+      }
+      return rank;
+    }
+    function unrankCombination(rank, n, k) {
+      const flags = new Array(n).fill(false);
+      let remaining = k;
+      for (let p = 0; p < n && remaining > 0; p++) {
+        const taking = choose(n - 1 - p, remaining - 1);
+        if (rank < taking) {
+          flags[p] = true;
+          remaining--;
+        } else {
+          rank -= taking;
+        }
+      }
+      return flags;
+    }
+    function rankPermutation(permutation) {
+      let rank = 0;
+      for (let i = 0; i < permutation.length; i++) {
+        let smaller = 0;
+        for (let j = i + 1; j < permutation.length; j++) {
+          if (permutation[j] < permutation[i]) smaller++;
+        }
+        rank = rank * (permutation.length - i) + smaller;
+      }
+      return rank;
+    }
+
+    // src/steps.ts
+    var DEFAULT_SLICE_MS = 8;
+    function runSync(steps) {
+      let result = steps.next();
+      while (!result.done) result = steps.next();
+      return result.value;
+    }
+    async function runInSlices(steps, options = {}) {
+      const sliceMs = options.sliceMs ?? DEFAULT_SLICE_MS;
+      const yieldToHost = options.yieldToHost ?? defaultYieldToHost;
+      let sliceStart = Date.now();
+      let result = steps.next();
+      while (!result.done) {
+        if (Date.now() - sliceStart >= sliceMs) {
+          await yieldToHost();
+          sliceStart = Date.now();
+        }
+        result = steps.next();
+      }
+      return result.value;
+    }
+    function defaultYieldToHost() {
+      const timers = globalThis;
+      if (!timers.setTimeout) return Promise.resolve();
+      const setTimer = timers.setTimeout;
+      return new Promise((resolve) => setTimer(resolve, 0));
+    }
+
+    // src/puzzles/cube333/move-tables.ts
+    var MOVES = FACES.flatMap(
+      (face) => [1, 2, 3].map((amount) => ({ face, amount }))
+    );
+    var MOVE_COUNT = MOVES.length;
+    var PHASE2_MOVES = MOVES.flatMap(
+      (move, index) => move.face === "U" || move.face === "D" || move.amount === 2 ? [index] : []
+    );
+    var PHASE2_MOVE_COUNT = PHASE2_MOVES.length;
+    var BIT_COUNTS = Uint8Array.from({ length: 256 }, (_, n) => {
+      let count = 0;
+      for (let bits = n; bits > 0; bits >>= 1) count += bits & 1;
+      return count;
+    });
+    var RANKS_PER_STEP = 2048;
+    var VALUES_PER_STEP = 256;
+    var cached;
+    function getMoveTables() {
+      return runSync(moveTablesSteps());
+    }
+    function* moveTablesSteps() {
+      cached ??= yield* buildMoveTables();
+      return cached;
+    }
+    function* buildMoveTables() {
+      const all = MOVES.map(moveState);
+      const phase2 = PHASE2_MOVES.map((index) => all[index]);
+      return {
+        twist: yield* buildTable(
+          Uint16Array,
+          TWIST_COUNT,
+          all,
+          setTwist,
+          (co, m) => getTwist(m.cp.map((from, i) => (co[from] + m.co[i]) % 3))
+        ),
+        flip: yield* buildTable(
+          Uint16Array,
+          FLIP_COUNT,
+          all,
+          setFlip,
+          (eo, m) => getFlip(m.ep.map((from, i) => (eo[from] + m.eo[i]) % 2))
+        ),
+        slice: yield* buildTable(
+          Uint16Array,
+          SLICE_COUNT,
+          all,
+          setSlice,
+          (ep, m) => getSlice(m.ep.map((from) => ep[from]))
+        ),
+        cornerPerm: yield* buildPermutationTable(
+          new Uint16Array(CORNER_PERM_COUNT * phase2.length),
+          phase2.map((m) => m.cp)
+        ),
+        udEdgePerm: yield* buildPermutationTable(
+          new Uint16Array(UD_EDGE_PERM_COUNT * phase2.length),
+          phase2.map((m) => m.ep.slice(0, 8))
+        ),
+        slicePerm: yield* buildPermutationTable(
+          new Uint8Array(SLICE_PERM_COUNT * phase2.length),
+          phase2.map((m) => m.ep.slice(8).map((from) => from - 8))
+        )
+      };
+    }
+    function* buildTable(ArrayType, count, moves, decode, apply) {
+      const table = new ArrayType(count * moves.length);
+      for (let value = 0; value < count; value++) {
+        if (value % VALUES_PER_STEP === 0) yield;
+        const pieces = decode(value);
+        moves.forEach((move, m) => {
+          table[value * moves.length + m] = apply(pieces, move);
+        });
+      }
+      return table;
+    }
+    function* buildPermutationTable(table, moves) {
+      const size = moves[0].length;
+      const count = table.length / moves.length;
+      const permutation = Int8Array.from({ length: size }, (_, i) => i);
+      for (let rank = 0; rank < count; rank++) {
+        if (rank > 0) nextPermutation(permutation);
+        if (rank % RANKS_PER_STEP === 0) yield;
+        for (let m = 0; m < moves.length; m++) {
+          const from = moves[m];
+          let next = 0;
+          let seen = 0;
+          for (let i = 0; i < size; i++) {
+            const value = permutation[from[i]];
+            next = next * (size - i) + value - BIT_COUNTS[seen & (1 << value) - 1];
+            seen |= 1 << value;
+          }
+          table[rank * moves.length + m] = next;
+        }
+      }
+      return table;
+    }
+    function nextPermutation(permutation) {
+      let i = permutation.length - 2;
+      while (permutation[i] > permutation[i + 1]) i--;
+      let j = permutation.length - 1;
+      while (permutation[j] < permutation[i]) j--;
+      [permutation[i], permutation[j]] = [permutation[j], permutation[i]];
+      permutation.subarray(i + 1).reverse();
+    }
+
+    // src/puzzles/cube333/pruning-tables.ts
+    var GOAL_SLICE = getSlice(SOLVED.ep);
+    var UNVISITED = 255;
+    var cached2;
+    function getPruningTables() {
+      return runSync(pruningTablesSteps());
+    }
+    function* pruningTablesSteps() {
+      cached2 ??= yield* buildPruningTables();
+      return cached2;
+    }
+    function* buildPruningTables() {
+      const moves = yield* moveTablesSteps();
+      return {
+        sliceTwist: yield* breadthFirst(
+          { count: SLICE_COUNT, table: moves.slice, goal: GOAL_SLICE },
+          { count: TWIST_COUNT, table: moves.twist, goal: 0 },
+          MOVE_COUNT
+        ),
+        sliceFlip: yield* breadthFirst(
+          { count: SLICE_COUNT, table: moves.slice, goal: GOAL_SLICE },
+          { count: FLIP_COUNT, table: moves.flip, goal: 0 },
+          MOVE_COUNT
+        ),
+        sliceCornerPerm: yield* breadthFirst(
+          { count: SLICE_PERM_COUNT, table: moves.slicePerm, goal: 0 },
+          { count: CORNER_PERM_COUNT, table: moves.cornerPerm, goal: 0 },
+          PHASE2_MOVE_COUNT
+        ),
+        sliceUDEdgePerm: yield* breadthFirst(
+          { count: SLICE_PERM_COUNT, table: moves.slicePerm, goal: 0 },
+          { count: UD_EDGE_PERM_COUNT, table: moves.udEdgePerm, goal: 0 },
+          PHASE2_MOVE_COUNT
+        )
+      };
+    }
+    function* breadthFirst(outer, inner, moveCount) {
+      const size = outer.count * inner.count;
+      const distances = new Uint8Array(size).fill(UNVISITED);
+      distances[outer.goal * inner.count + inner.goal] = 0;
+      let visited = 1;
+      for (let depth = 0; visited < size; depth++) {
+        const backward = visited * 2 > size;
+        const wanted = backward ? UNVISITED : depth;
+        for (let a = 0; a < outer.count; a++) {
+          yield;
+          const outerRow = a * moveCount;
+          const base = a * inner.count;
+          for (let b = 0; b < inner.count; b++) {
+            if (distances[base + b] !== wanted) continue;
+            const innerRow = b * moveCount;
+            for (let m = 0; m < moveCount; m++) {
+              const neighbour = outer.table[outerRow + m] * inner.count + inner.table[innerRow + m];
+              if (backward) {
+                if (distances[neighbour] === depth) {
+                  distances[base + b] = depth + 1;
+                  visited++;
+                  break;
+                }
+              } else if (distances[neighbour] === UNVISITED) {
+                distances[neighbour] = depth + 1;
+                visited++;
+              }
+            }
+          }
+        }
+      }
+      return distances;
+    }
+
+    // src/puzzles/cube333/random-state.ts
+    function randomState(random) {
+      const cp = shuffledRange(CORNER_COUNT, random);
+      const ep = shuffledRange(EDGE_COUNT, random);
+      if (permutationParity(cp) !== permutationParity(ep)) {
+        [ep[EDGE_COUNT - 2], ep[EDGE_COUNT - 1]] = [ep[EDGE_COUNT - 1], ep[EDGE_COUNT - 2]];
+      }
+      return {
+        cp,
+        co: randomOrientations(CORNER_COUNT, 3, random),
+        ep,
+        eo: randomOrientations(EDGE_COUNT, 2, random)
+      };
+    }
+    function shuffledRange(size, random) {
+      const values = Array.from({ length: size }, (_, i) => i);
+      for (let i = size - 1; i > 0; i--) {
+        const j = random(i + 1);
+        [values[i], values[j]] = [values[j], values[i]];
+      }
+      return values;
+    }
+    function randomOrientations(size, modulo, random) {
+      const values = Array.from({ length: size - 1 }, () => random(modulo));
+      const total = values.reduce((sum, v) => sum + v, 0);
+      values.push((modulo - total % modulo) % modulo);
+      return values;
+    }
+    // src/puzzles/cube333/search.ts
+    var DEFAULT_MAX_LENGTH = 22;
+    var FACE_COUNT = 6;
+    var IS_PHASE2_MOVE = MOVES.map((_, index) => PHASE2_MOVES.includes(index));
+    function solve(state, maxLength = DEFAULT_MAX_LENGTH) {
+      const moveTables = getMoveTables();
+      const pruning = getPruningTables();
+      const path = [];
+      function phase1(twist2, flip2, slice2, depth, lastFace) {
+        if (depth === 0) {
+          if (twist2 !== 0 || flip2 !== 0 || slice2 !== GOAL_SLICE) return false;
+          if (path.length > 0 && IS_PHASE2_MOVE[path[path.length - 1]]) return false;
+          return startPhase2(lastFace);
+        }
+        const bound = Math.max(
+          pruning.sliceTwist[slice2 * TWIST_COUNT + twist2],
+          pruning.sliceFlip[slice2 * FLIP_COUNT + flip2]
+        );
+        if (bound > depth) return false;
+        for (let m = 0; m < MOVE_COUNT; m++) {
+          const face = Math.floor(m / 3);
+          if (isRedundant(face, lastFace)) continue;
+          path.push(m);
+          if (phase1(
+            moveTables.twist[twist2 * MOVE_COUNT + m],
+            moveTables.flip[flip2 * MOVE_COUNT + m],
+            moveTables.slice[slice2 * MOVE_COUNT + m],
+            depth - 1,
+            face
+          )) {
+            return true;
+          }
+          path.pop();
+        }
+        return false;
+      }
+      function startPhase2(lastFace) {
+        const reached = applyMoves(
+          state,
+          path.map((m) => MOVES[m])
+        );
+        const cornerPerm = getCornerPerm(reached.cp);
+        const udEdgePerm = getUDEdgePerm(reached.ep);
+        const slicePerm = getSlicePerm(reached.ep);
+        for (let depth = 0; depth <= maxLength - path.length; depth++) {
+          if (phase2(cornerPerm, udEdgePerm, slicePerm, depth, lastFace)) return true;
+        }
+        return false;
+      }
+      function phase2(cornerPerm, udEdgePerm, slicePerm, depth, lastFace) {
+        if (depth === 0) return cornerPerm === 0 && udEdgePerm === 0 && slicePerm === 0;
+        const bound = Math.max(
+          pruning.sliceCornerPerm[slicePerm * CORNER_PERM_COUNT + cornerPerm],
+          pruning.sliceUDEdgePerm[slicePerm * UD_EDGE_PERM_COUNT + udEdgePerm]
+        );
+        if (bound > depth) return false;
+        for (let k = 0; k < PHASE2_MOVE_COUNT; k++) {
+          const m = PHASE2_MOVES[k];
+          const face = Math.floor(m / 3);
+          if (isRedundant(face, lastFace)) continue;
+          path.push(m);
+          if (phase2(
+            moveTables.cornerPerm[cornerPerm * PHASE2_MOVE_COUNT + k],
+            moveTables.udEdgePerm[udEdgePerm * PHASE2_MOVE_COUNT + k],
+            moveTables.slicePerm[slicePerm * PHASE2_MOVE_COUNT + k],
+            depth - 1,
+            face
+          )) {
+            return true;
+          }
+          path.pop();
+        }
+        return false;
+      }
+      const twist = getTwist(state.co);
+      const flip = getFlip(state.eo);
+      const slice = getSlice(state.ep);
+      for (let depth = 0; depth <= maxLength; depth++) {
+        if (phase1(twist, flip, slice, depth, -1)) return path.map((m) => MOVES[m]);
+      }
+      return null;
+    }
+    function isRedundant(face, lastFace) {
+      return face === lastFace || face === (lastFace + 3) % FACE_COUNT && face < lastFace;
+    }
+
+    // Cubeflow · Ada. Random states first, then derive and check a scramble.
+    const random = cryptoRandom();
+    const sameState = (a,b) => ['cp','co','ep','eo'].every(k => a[k].every((x,i) => x === b[k][i]));
+    const trivial = [SOLVED, ...MOVE_STATES.values()];
+    function three() {
+      let target;
+      do target = randomState(random); while (trivial.some(s => sameState(s,target)));
+      const solution = solve(target) || solve(target, 30);
+      if (!solution || !sameState(applyMoves(target,solution),SOLVED)) {
+        throw Error('Unable to verify the 3×3 scramble.');
+      }
+      return formatMoves(invertMoves(solution));
+    }
+
+    // Fix the down-back-left corner. Each orientation-independent 2×2 state
+    // corresponds to one of 7! permutations and one of 3^6 twists.
+    function buildPocket() {
+      const moves = MOVES.slice(0,9);
+      const pieces = [0,1,2,3,4,5,7];
+      const permutations = 5040, twists = 729, total = permutations*twists;
+      const permMove = new Uint16Array(permutations*9);
+      const twistMove = new Uint16Array(twists*9);
+      const physical = moves.map(moveState);
+      const perm = Uint8Array.from(pieces);
+      for (let p=0; p<permutations; p++) {
+        const cp = [...perm.slice(0,6),6,perm[6]];
+        for (let m=0; m<9; m++) {
+          const changed = pieces.map(i => cp[physical[m].cp[i]]);
+          permMove[9*p+m] = rankPermutation(changed);
+        }
+        if (p+1<permutations) nextPermutation(perm);
+      }
+      for (let t=0; t<twists; t++) {
+        const co = setTwist(t*3);
+        for (let m=0; m<9; m++) {
+          const turn = physical[m];
+          let value = 0;
+          for (let j=0; j<6; j++) value = 3*value + (co[turn.cp[j]] + turn.co[j])%3;
+          twistMove[9*t+m] = value;
+        }
+      }
+      function step(id,m) {
+        return permMove[Math.floor(id/twists)*9+m]*twists + twistMove[id%twists*9+m];
+      }
+      const dist = new Uint8Array(total).fill(255);
+      const queue = new Uint32Array(total);
+      dist[0] = 0;
+      let tail = 1;
+      for (let head=0; head<tail; head++) {
+        const cur = queue[head];
+        for (let m=0; m<9; m++) {
+          const next = step(cur,m);
+          if (dist[next] !== 255) continue;
+          dist[next] = dist[cur]+1;
+          queue[tail++] = next;
+        }
+      }
+      if (tail !== total || dist[queue[tail-1]] !== 11) throw Error('Invalid 2×2 move tables.');
+      return {step,dist,moves};
+    }
+    let pocket;
+    function two() {
+      const {step,dist,moves} = pocket ||= buildPocket();
+      let target;
+      do target = random(dist.length); while (dist[target] < 4);
+      // Eleven moves avoid revealing the optimal length of an easy state.
+      const path = [], ordering = shuffledRange(9,random);
+      function find(id,depth,previous) {
+        if (dist[id]>depth) return false;
+        if (depth===0) return id===0;
+        for (const m of ordering) {
+          if (moves[m].face===previous) continue;
+          path.push(moves[m]);
+          if (find(step(id,m),depth-1,moves[m].face)) return true;
+          path.pop();
+        }
+        return false;
+      }
+      if (!find(target,11,null)) throw Error('Unable to find an 11-move 2×2 scramble.');
+      const scramble = invertMoves(path);
+      const reached = applyMoves(SOLVED,scramble);
+      const perm = rankPermutation([...reached.cp.slice(0,6),reached.cp[7]]);
+      if (perm*729+getTwist(reached.co)/3 !== target) throw Error('Unable to verify the 2×2 scramble.');
+      return formatMoves(scramble);
+    }
+    let ready;
+    return async (size,cooperative=false) => {
+      if (size===2) return two();
+      if (cooperative) await (ready ||= runInSlices(pruningTablesSteps()));
+      return three();
+    };
+  }
+
+  function serve() {
+    const scramble = createEngine();
+    self.onmessage = async ({data:{id,size}}) => {
+      try { self.postMessage({id,value:await scramble(size)}); }
+      catch (e) { self.postMessage({id,error:String(e.message || e)}); }
+    };
+  }
+
+  // Fall back to local generation if the browser blocks blob workers.
+  const pending = new Map(), cache = new Map();
+  let worker, fallback, serial=0;
+  function useFallback() {
+    worker?.terminate();
+    worker = null;
+    for (const [id,request] of pending) {
+      pending.delete(id);
+      generate(request.size).then(request.resolve,request.reject);
+    }
+  }
+  function setup() {
+    try {
+      const source = createEngine.toString() + '\n(' + serve.toString() + ')();';
+      const url = URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+      try { worker = new Worker(url); } finally { URL.revokeObjectURL(url); }
+      worker.onmessage = ({data:{id,value,error}}) => {
+        const request = pending.get(id);
+        if (!request) return;
+        pending.delete(id);
+        if (error) request.reject(new Error(error)); else request.resolve(value);
+      };
+      worker.onerror = e => { e.preventDefault(); useFallback(); };
+      worker.onmessageerror = useFallback;
+    } catch { useFallback(); }
+  }
+  async function generate(size) {
+    if (worker===undefined) setup();
+    if (!worker) {
+      const local = fallback ||= createEngine();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      return local(size,true);
+    }
+    return new Promise((resolve,reject)=>{
+      const id=++serial;
+      pending.set(id,{size,resolve,reject});
+      try { worker.postMessage({id,size}); } catch { useFallback(); }
+    });
+  }
+  function warm(size) {
+    if ((size!==2 && size!==3) || cache.has(size)) return;
+    const request = generate(size);
+    cache.set(size,request);
+    request.catch(()=>{ if (cache.get(size)===request) cache.delete(size); });
+  }
+  window.newScramble = async size => {
+    if (size!==2 && size!==3) throw new RangeError('Choose a 2×2 or 3×3 puzzle.');
+    const request = cache.get(size) || generate(size);
+    cache.delete(size);
+    warm(size);
+    return request;
+  };
+  window.newScramble.warm = warm;
+})();
+
+</script>
+    <script src="wallpaper.js"></script>
+    <script src="scrambow.js"></script>
+    <script src="events.js"></script>
+    <script src="solves.js"></script>
+    <script src="statistics.js"></script>
+    <script src="atmosphere.js"></script>
+    <script src="folds.js"></script>
+    <script src="records.js"></script>
+    <script src="timer-audio.js"></script>
+    <script src="timer-look.js"></script>
+    <script src="timer.js"></script>
+    <script src="goals.js"></script>
+    <script src="progression.js"></script>
+    <script src="battle.js"></script>
+    <script src="competition.js"></script>
+    <script src="training.js"></script>
+    <script src="app.js"></script>
+
+  </body>
+</html>

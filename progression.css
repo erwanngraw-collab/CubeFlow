@@ -1,0 +1,33 @@
+#progression{max-width:960px;margin:28px auto;font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#progression h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em}
+#progression h2{font-size:18px;letter-spacing:-.025em}
+#progression :is(p,small,output){color:#bec7df;font-size:14px;line-height:1.55}
+#progression>p{margin:10px 0 20px}
+#progression article{border:1px solid #ffffff1c;background:linear-gradient(135deg,#202c47c9,#111827df);backdrop-filter:blur(16px);border-radius:19px;padding:clamp(15px,2vw,22px)}
+#progression>article{margin:14px 0}
+#progression .pr-grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#progression .pr-grid article{display:flex;flex-direction:column;gap:8px}
+#progression .pr-grid p{margin-bottom:auto}
+#progression .pr-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#progression .pr-task{flex:1;min-width:160px}
+#progression .pr-icon{display:grid;place-items:center;width:44px;height:44px;color:#c5b4ff;background:#b49cff19;border-radius:14px}
+#progression .earned{border-color:color-mix(in srgb,var(--lime) 38%,transparent);background:linear-gradient(135deg,#373159ce,#171b33ed)}
+#progression .earned :is(small,.pr-icon,strong),#progression b{color:var(--lime)}
+#progression b{display:block;font-size:clamp(21px,3vw,32px);letter-spacing:-.04em}
+#progression progress{display:block;width:100%;height:7px;margin:12px 0 4px;appearance:none;border:none;border-radius:9px;overflow:hidden;background:#ffffff16;accent-color:var(--lime)}
+#progression progress::-webkit-progress-bar{background:transparent}
+#progression progress::-webkit-progress-value{background:var(--lime);border-radius:9px}
+#progression .pr-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;text-align:center;margin:20px 0}
+#progression .pr-days button{height:42px;border-radius:10px;background:#ffffff08;border:1px solid transparent;color:#bdc5de}
+#progression .pr-days .earned{color:#141225;background:var(--lime);font-weight:700}
+#progression .pr-days [aria-pressed=true]{outline:2px solid #cec1ff;outline-offset:2px}
+@media(max-width:760px){
+  #progression .pr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #progression[data-view=streaks] .pr-grid article:last-child{grid-column:span 2}
+}
+@media(max-width:470px){
+  #progression[data-view=badges] .pr-grid{grid-template-columns:1fr}
+  #progression .pr-days{gap:5px}
+  #progression .pr-days small{font-size:12px}
+  #progression .pr-days button{height:36px}
+}

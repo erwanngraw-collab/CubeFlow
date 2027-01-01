@@ -1,0 +1,23 @@
+#goals-page { max-width: 800px; margin-inline: auto; }
+#goals-page p { margin: 14px 0 24px; color: var(--muted); line-height: 1.6; }
+#goals-page form, #goals-page li {
+  display: flex; align-items: center; gap: 12px; padding: 16px;
+  border: 1px solid var(--line); border-radius: 16px; background: #1d1932cf;
+  backdrop-filter: blur(14px);
+}
+#goals-page form { flex-wrap: wrap; margin-bottom: 24px; }
+#goals-page [hidden] { display: none; }
+#goals-page :is(select, form input) {
+  min-width: 0; width: auto; margin: 0; padding: 12px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+}
+#goals-page form input { flex: 1 1 130px; }
+#goals-page output { color: var(--lime); font-weight: 600; }
+#goals-page progress { width: 100%; height: 10px; accent-color: var(--lime); }
+#goals-page ul { display: grid; gap: 10px; list-style: none; padding: 0; }
+#goals-page label { flex: 1; display: flex; gap: 14px; align-items: center; overflow-wrap: anywhere; }
+#goals-page label input { width: 20px; height: 20px; flex-shrink: 0; }
+#goals-page input:checked + span strong { color: var(--lime); }
+#goals-page small { display: block; margin-top: 5px; font-variant-numeric: tabular-nums; }
+#goals-page :is(small, li button) { color: var(--muted); font-size: 13px; }
+#goals-page li button:hover, #goals-page [role=alert] { color: #ffaca8; }

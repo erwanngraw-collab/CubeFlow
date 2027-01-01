@@ -1,0 +1,59 @@
+#modal .timer-look {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #1d193255;
+  padding: 12px;
+  margin: 14px 0;
+  min-width: 0;
+}
+.timer-look legend { padding: 0 5px; font-size: 14px }
+.look-preview {
+  display: grid;
+  place-items: center;
+  height: 84px;
+  background: #100d20;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.look-preview div {
+  font-size: calc(48px * var(--digit-size));
+  font-weight: 590;
+  letter-spacing: -.075em;
+  font-variant-numeric: tabular-nums;
+}
+.look-preview span { font-size: .85em }
+#modal .timer-look label { min-width: 0; margin: 0 }
+#modal .timer-look select { background: #1d1932; padding: 8px }
+#modal .timer-look .look-size, .look-colors, #modal .look-colors label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#modal .timer-look .look-size { margin: 12px 0 }
+.look-size input { min-width: 0; flex: 1 }
+.look-size output { width: 5ch; text-align: right; font-variant-numeric: tabular-nums }
+.look-colors { justify-content: space-between; flex-wrap: wrap }
+.look-colors input { padding: 0; width: 32px; height: 32px; border: 0; background: transparent; cursor: pointer }
+.look-colors button { font-size: 13px }
+#readout[data-effect], .look-preview div { color: var(--digits) }
+#readout[data-effect] span, .look-preview span { color: var(--fraction) }
+#timerApp:is([data-phase="holding"], [data-phase="ready"], [data-phase="inspection"]) #readout span { color: inherit }
+#timerApp #readout[data-effect="Off"] { animation: none }
+#timerApp #readout[data-effect] {
+  --base-size: min(23vw, 20vh, 206px);
+  font-size: min(calc(var(--base-size) * var(--digit-size)), var(--fit, 30vw));
+  white-space: nowrap;
+}
+#timerApp #readout[data-width="medium"] { --base-size: min(17vw, 19vh, 182px); --fit: 21vw }
+#timerApp #readout[data-width="long"] { --base-size: min(13vw, 17vh, 140px); --fit: 15vw }
+.focus-timer #timerApp #readout[data-effect] { --base-size: min(20vw, 30vh) }
+.focus-timer #timerApp #readout[data-width="medium"] { --base-size: min(15vw, 27vh) }
+.focus-timer #timerApp #readout[data-width="long"] { --base-size: min(11vw, 24vh) }
+@media (min-width:761px), (orientation:landscape) {
+  .focus-timer #timerApp #readout[data-effect] {
+    --fit: calc((94vw - min(38vw, 420px) - 2vw) / (.55 * var(--digit-count, 4)));
+  }
+}
+@media (max-height: 540px) {
+  .focus-timer #timerApp:has(#wirebar) #readout[data-effect] { --base-size: 18vh }
+}

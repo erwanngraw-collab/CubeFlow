@@ -1,0 +1,64 @@
+#nav {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: clamp(4px, 1vw, 16px);
+}
+#fold-more {
+  max-height: min(70dvh, 100dvh - 145px);
+  min-width: 230px;
+}
+#fold-more strong {
+  display: block;
+  padding: 12px 12px 5px;
+  color: #c5abff;
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.time-cards {
+  align-items: start;
+}
+.time-cards section {
+  border-color: #e9e1ff1a;
+  background: linear-gradient(120deg, #29234496, #16152e99);
+}
+.time-cards .card-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 0 0;
+  min-height: 38px;
+  font: inherit;
+  color: inherit;
+}
+.card-toggle svg { width: 18px; color: #c5abff; }
+.card-toggle svg:last-child { width: 14px; }
+.card-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.time-cards .time-head > :not(.card-toggle) { margin-left: 0; }
+.time-cards .time-head:has([aria-expanded=false]) { margin-bottom: 0; }
+.time-cards section > [hidden] { display: none !important; }
+@media (max-width: 920px) {
+  header .wrap.bar { gap: 6px; }
+  #nav { gap: 2px; }
+  #nav > button, #nav > .fold { flex: 1; min-width: 0; }
+  #nav > .fold > button { width: 100%; }
+}
+@media (max-width: 760px) {
+  #nav > button, #nav > .fold > button { font-size: 13px; height: 38px; }
+  #nav > .fold > button svg:last-child { display: none; }
+  .time-cards { grid-template-columns: 1fr; gap: 10px; }
+  .time-cards section:first-child { grid-column: auto; }
+  .time-cards section { padding: 12px 16px; border-radius: 17px; }
+  .time-cards .time-head { font-size: 14px; gap: 10px; }
+  .time-cards #total { display: inline; }
+  .time-cards .time-head .square { width: 34px; }
+}
+@media (max-width: 370px) {
+  header .wrap.bar { padding-inline: 8px; }
+  .bar .brand { font-size: 16px; gap: 5px; }
+  .bar .brand svg { width: 22px; }
+  #tools button[data-fold="puzzle"] { padding-inline: 6px; gap: 4px; }
+  #tools button[data-fold="puzzle"] svg:first-child { display: none; }
+  #nav > button, #nav > .fold > button { font-size: 11px; }
+}
+

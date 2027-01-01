@@ -1,0 +1,49 @@
+.cf-wall:has(.cw-remove:not([hidden])) .sky-settings,
+.cf-wall:has(.cw-remove[hidden]) .cw-preview { display: none }
+.sky-preview {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 96px;
+  overflow: hidden;
+  border: 1px solid #c8b4ff33;
+  border-radius: 12px;
+}
+.sky-preview .cf-sky { position: absolute; inset: 0 }
+.sky-preview span { position: relative; font-size: 30px; color: white; font-weight: 650; letter-spacing: -.04em }
+#modal .sky-settings .opt-row { gap: 9px; flex-wrap: wrap }
+#modal .sky-settings label { flex: 1 0 100px; margin: 10px 0 0 }
+#modal .sky-settings select { padding: 9px 5px; margin-top: 5px; background: #1d1932 }
+.cf-sky[data-design="Stars"] canvas:nth-child(n+2),
+.cf-sky[data-design="Grid"] canvas,
+.cf-sky[data-design="Gradient"] canvas { display: none }
+.cf-sky:is([data-design="Grid"], [data-design="Gradient"])::before {
+  content: "";
+  position: absolute;
+  inset: -5%;
+  background: radial-gradient(ellipse at 15% 80%, #7044ff66, transparent 48%),
+              radial-gradient(ellipse at 90% 35%, #247ae155, transparent 55%);
+  animation: cf-sky-drift 16s ease-in-out infinite alternate;
+}
+.cf-sky[data-design="Grid"]::before {
+  --line: #c8b4ff36 1px, transparent 1px;
+  background: linear-gradient(30deg, transparent 49%, #c8b4ff36 50%, transparent 51%),
+              linear-gradient(150deg, transparent 49%, #c8b4ff36 50%, transparent 51%),
+              linear-gradient(90deg, var(--line));
+  background-size: 96px 55.43px, 96px 55.43px, 48px 100%;
+  mask-image: radial-gradient(ellipse, transparent 12%, black 85%);
+}
+.sky-preview .cf-sky[data-design="Grid"]::before { background-size: 36px 20.78px, 36px 20.78px, 18px 100% }
+@keyframes cf-sky-drift { from { transform: translate(-3%, -2%) } to { transform: translate(3%, 2%) } }
+@keyframes cf-sky-breathe { from { opacity: .48 } to { opacity: 1 } }
+@keyframes cf-sky-zoom { from { transform: scale(1) } to { transform: scale(1.18) } }
+.cf-sky[data-motion="Breathe"] canvas:nth-child(n),
+.cf-sky[data-motion="Breathe"]::before { animation: cf-sky-breathe 6s ease-in-out infinite alternate }
+.cf-sky[data-motion="Zoom"] canvas:nth-child(n),
+.cf-sky[data-motion="Zoom"]::before { animation: cf-sky-zoom 18s ease-in-out infinite alternate }
+body.timing #atmo::before { animation-play-state: paused }
+.cf-sky[data-motion="Still"] canvas:nth-child(n),
+.cf-sky[data-motion="Still"]::before { animation: none }
+@media (prefers-reduced-motion: reduce) {
+  .cf-sky canvas, .cf-sky::before { animation: none !important }
+}

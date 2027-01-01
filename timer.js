@@ -1,0 +1,678 @@
+function inspectionPenalty(elapsed) {
+  return elapsed >= 17000 ? -1 : elapsed >= 15000 ? 2000 : 0;
+}
+const Timer = (() => {
+  const cardKey = 'cubeflow.timer.cards.v1';
+  let closedCards;
+  let active = false,
+    stage = 'idle',
+    scramble = '',
+    ticket = 0,
+    frame = 0,
+    hold = 0,
+    held = null,
+    began = 0,
+    inspected = 0,
+    penalty = 0,
+    blockUntil = 0,
+    previous = 0,
+    audio,
+    device = false,
+    armed = false,
+    lastWire = 0,
+    warning = 0,
+    wake;
+  const cache = {};
+  const busy = () => stage !== 'idle';
+  const wire = () => db.timerInput === 'wired';
+  const canSplit = () => !wire() && [3,'333oh'].includes(timerEvent);
+  const splitting = () => canSplit() && db.cfop;
+  let splits = [];
+  function showSplits(parts = []) {
+    const strip = $('#cfop');
+    strip.hidden = !splitting();
+    if (strip.hidden) return;
+    strip.innerHTML = cfopSteps.map((name,i) =>
+      `<span class="${stage === 'running' && i === parts.length ? 'current' : ''}">${name}<b>${parts[i] == null || (db.blind && busy()) ? '—' : format(parts[i])}</b></span>`
+    ).join('');
+  }
+  const shown = () => active && document.getElementById('readout');
+  const now = (e) =>
+    e.timeStamp > 0 && Math.abs(performance.now() - e.timeStamp) < 60000
+      ? e.timeStamp
+      : performance.now();
+  const control = (key, label, extra = '') =>
+    `<button title="${label}" aria-label="${label}" data-t="${key}" class="square">${icon(extra || key)}</button>`;
+  const precision = () => (wire() ? 3 : db.places || 2);
+  function format(ms, d = precision()) {
+    const t = Math.max(0, Math.floor(ms)),
+      sec = Math.floor(t / 1000);
+    return (
+      (sec >= 60 ? Math.floor(sec / 60) + ':' : '') +
+      String(sec % 60).padStart(sec >= 60 ? 2 : 1, '0') +
+      '.' +
+      String(t % 1000)
+        .padStart(3, '0')
+        .slice(0, d)
+    );
+  }
+  function read(v) {
+    const el = $('#readout');
+    if (!el) return;
+    if (el.textContent !== v) {
+      const dot = v.indexOf('.');
+      if (dot < 0) el.textContent = v;
+      else {
+        if (!el.lastElementChild) {
+          el.replaceChildren(document.createTextNode(''), document.createElement('span'));
+        }
+        el.firstChild.nodeValue = v.slice(0, dot);
+        el.lastElementChild.textContent = v.slice(dot);
+      }
+      TimerLook.read(v);
+    }
+    el.dataset.width = v.length > 7 ? 'long' : v.length > 5 ? 'medium' : 'normal';
+  }
+  function hint(v) {
+    if (!shown()) return;
+    const h = $('#timerHint');
+    h.textContent = v;
+    if (v.includes('space')) h.innerHTML = v.replace('space', '<kbd>Space</kbd>');
+  }
+  const useInspection = () => (db.inspect || Competition.inspection()) && !eventInfo(timerEvent).blind;
+  function message() {
+    if (!scramble) return 'Preparing scramble…';
+    if (wire())
+      return !device
+        ? 'Connect your Stackmat below'
+        : !armed
+          ? 'Reset Stackmat to zero'
+          : useInspection()
+            ? 'Tap to inspect'
+            : 'Start on the Stackmat';
+    const mobile = matchMedia('(pointer:coarse)').matches;
+    return useInspection()
+      ? mobile
+        ? 'Tap to inspect'
+        : 'Press space to inspect'
+      : (db.hold === 0 ? (mobile ? 'Tap' : 'Press space') : mobile ? 'Hold here' : 'Hold space') +
+          (splitting() ? ' to start CFOP splits' : ' to start');
+  }
+  function net(seq) {
+    const n = eventInfo(timerEvent).size;
+    if (!n) return `<p class="event-note">${eventNotes[timerEvent]}</p>`;
+    const faces = timerEvent === 2 ? twoBundle.cube.state(seq)
+      : timerEvent === 3 || timerEvent === '333oh' ? threeBundle.cube.state(seq) : cubeNetState(seq,n),
+      colors = { U: '#f5f5f5', R: '#ff534c', L: '#ff992e', F: '#34cc82', B: '#498fff', D: '#ffda38' };
+    let cells = '';
+    for (const [face, x, y] of [
+      ['U', 1, 0],
+      ['L', 0, 1],
+      ['F', 1, 1],
+      ['R', 2, 1],
+      ['B', 3, 1],
+      ['D', 1, 2],
+    ]) {
+      faces[face].forEach(
+        (c, i) =>
+          (cells += `<rect x="${(x * (n + 0.16) + (i % n)) * 10}" y="${(y * (n + 0.16) + Math.floor(i / n)) * 10}" width="9" height="9" rx="1.3" fill="${colors[c]}"/>`),
+      );
+    }
+    return `<svg role="img" aria-label="Scramble, white up, green front" viewBox="0 0 ${(4 * n + 0.48) * 10} ${(3 * n + 0.32) * 10}">${cells}</svg>`;
+  }
+  function showScramble(value) {
+    scramble = value;
+    cache[timerEvent] = Competition.fixed() ? '' : value;
+    $('#notation').textContent = value;
+    animate($('#notation'));
+    animate($('#net'));
+    $('#net').innerHTML = net(value);
+    hint(message());
+  }
+  async function fresh() {
+    const id = ++ticket;
+    cache[timerEvent] = '';
+    scramble = '';
+    $('#notation').textContent = 'Preparing scramble…';
+    $('#net').replaceChildren();
+    hint(message());
+    try {
+      const seq = Competition.fixed() || await eventScramble(timerEvent);
+      if (id === ticket && shown()) showScramble(seq);
+    } catch {
+      if (id === ticket && shown()) {
+        $('#notation').textContent = 'Scramble unavailable';
+        hint('Use the next button to retry');
+      }
+    }
+  }
+  function mount() {
+    active = true;
+    const info = eventInfo(timerEvent);
+    stage = 'idle';
+    inspected = penalty = 0;
+    previous = 0;
+    blockUntil = 0;
+    device = false;
+    armed = false;
+    if (!closedCards) {
+      closedCards = { ...db.closedCards };
+      try {
+        const saved = localStorage.getItem(cardKey);
+        if (saved) closedCards = { ...JSON.parse(saved) };
+        else if (db.closedCards) localStorage.setItem(cardKey, JSON.stringify(closedCards));
+      } catch { /* Keep preferences in memory when storage is unavailable. */ }
+    }
+    function card(id, glyph, title, actions) {
+      const closed = closedCards[id] ?? (id !== 'totals' && matchMedia('(max-width: 760px)').matches);
+      return `<section><div class="time-head">
+        <button class="card-toggle" aria-controls="${id}" aria-expanded="${!closed}">${icon(glyph)}${title}${icon('down')}</button>
+        ${actions}</div><div id="${id}" ${closed ? 'hidden' : ''}></div></section>`;
+    }
+    const tools = fold(
+      'tools',
+      icon('filter') + 'Tools',
+      `<button data-t="inspect" ${info.blind || Competition.inspection() ? 'disabled' : ''} aria-pressed="${!!useInspection()}">${icon('timer')} Inspection <i></i></button>
+      ${canSplit() ? `<button data-t="cfop" aria-pressed="${!!db.cfop}">${icon('layers')}CFOP splits <i></i></button>` : ''}
+      <button data-t="manual">${icon('enter')}Manual entry</button><button data-act="settings">${icon('settings')}Timer settings</button>`,
+      'up',
+    );
+    main.innerHTML = `<section id="timerApp" class="${info.size >= 4 || timerEvent === 'minx' ? 'long-sequence' : ''}">
+      <div id="atmo"></div><div id="wallpaper"></div>
+      <div class="time-stage">
+        <section class="scramble-block">
+          <div class="scramble-top">${icon('shuffle')} Scramble <span></span>${control('copy', 'Copy scramble')}${control('skip', 'New scramble', 'refresh')}</div>
+          <div id="notation"></div>
+        </section>
+        <div class="clock-area">
+          <div id="touchZone" tabindex="0" role="button" aria-label="Hold and release to start the timer. Press again to stop.">
+            <div id="readout"></div><div id="timerHint"></div>
+            <div id="cfop" hidden></div>
+          </div>
+          <div class="timer-results" id="lastActions"></div>
+        </div>
+        <div class="time-tools">
+          <button data-t="sessions">${icon('layers')}<span id="sessionName"></span>${icon('down')}</button>
+          ${tools}
+          ${control('expand', 'Fullscreen')}
+        </div>
+        <aside id="focusFive" aria-label="Last five solves"></aside>
+      </div>
+      ${wire() ? '<div id="wirebar"><button class="primary" data-t="wire">Connect Stackmat</button><span role="status" id="wirestate">Wired audio · reset the timer after connecting</span></div>' : ''}
+      <div class="time-cards">
+        ${card('latest', 'history', 'Recent solves', '<button data-act="page:history" class="link">View all ' + icon('right') + '</button>')}
+        ${card('totals', 'stats', 'Statistics', '<span id="total"></span><button data-act="page:statistics" class="link" aria-label="Open statistics">' + icon('right') + '</button>')}
+        ${card('net', 'cube', info.size ? 'Scramble preview' : info.name + ' notation', control('view', 'Enlarge scramble', 'expand'))}
+      </div></section>`;
+    for (const toggle of document.querySelectorAll('.time-cards .card-toggle')) {
+      toggle.onclick = (event) => {
+        const id = toggle.getAttribute('aria-controls');
+        const content = document.getElementById(id);
+        content.hidden = !content.hidden;
+        toggle.setAttribute('aria-expanded', String(!content.hidden));
+        if (event.detail > 0) toggle.blur();
+        closedCards[id] = content.hidden;
+        try { localStorage.setItem(cardKey, JSON.stringify(closedCards)); }
+        catch { toast('Dashboard preferences will last for this visit only.'); }
+      };
+    }
+    window.Atmosphere?.mount($('#atmo'));
+    Wallpaper.apply($('#wallpaper'));
+    const zone = $('#touchZone');
+    zone.onpointerdown = (e) => {
+      if (e.foldDismissed) return;
+      if (e.button !== 0 || !e.isPrimary) return;
+      e.preventDefault();
+      zone.setPointerCapture(e.pointerId);
+      press(e, e.pointerId);
+    };
+    zone.onpointerup = (e) => release(e, e.pointerId);
+    zone.onpointercancel = (e) => {
+      if (held === e.pointerId) cancel();
+    };
+    zone.oncontextmenu = (e) => e.preventDefault();
+    $('#timerApp').onclick = click;
+    TimerLook.mount();
+    TimerRecords.mount();
+    update();
+    if (Competition.fixed()) showScramble(Competition.fixed());
+    else if (cache[timerEvent]) showScramble(cache[timerEvent]);
+    else fresh();
+  }
+  function update() {
+    if (!shown()) return;
+    const count = eventInfo(timerEvent).count;
+    const list = Solves.rows(timerEvent),
+      last = list.at(-1);
+    $('#sessionName').textContent = Solves.name(timerEvent);
+    $('#total').textContent = list.length + ' solve' + (list.length === 1 ? '' : 's');
+    $('#latest').innerHTML = list.length
+      ? list
+          .slice(-5)
+          .reverse()
+          .map(
+            (r, i) =>
+              `<button data-t="row" data-index="${i}"><small>#${list.length - i}</small><b>${Solves.format(r)}</b><span>${new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>${icon('right')}</button>`,
+          )
+          .join('')
+      : `<div class="no-times">${icon('timer')}<strong>No solves yet</strong><span>Start the timer to log your first solve.</span></div>`;
+    $('#focusFive').innerHTML =
+      `<div class="time-head">Latest 5 <strong>${eventAverage(timerEvent)} ${Solves.avg(list, count)}</strong></div>` + $('#latest').innerHTML;
+    const best = list.reduce(
+      (a, x) => (x.penalty < 0 ? a : !a || x.ms + x.penalty < a.ms + a.penalty ? x : a),
+      null,
+    );
+    $('#totals').innerHTML = [
+      ['Best', best ? Solves.format(best) : '—'],
+      ...[count, 12, 100].map((n) => [n === 3 ? 'Mo3' : 'Ao' + n, Solves.avg(list, n)]),
+    ]
+      .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`)
+      .join('');
+    $('#lastActions').innerHTML = last
+      ? fold(
+          'solve',
+          'Last solve · ' + Solves.format(last),
+          `<button data-t="edit">${icon('history')}Solve details</button><button data-t="plus" aria-pressed="${last.penalty === 2000}">+2 seconds</button><button data-t="dnf" aria-pressed="${last.penalty === -1}">DNF</button>`,
+          'up',
+        )
+      : '';
+    if (!busy()) {
+      read(
+        !last
+          ? format(0)
+          : last.penalty < 0
+            ? 'DNF'
+            : format(last.ms + last.penalty) + (last.penalty ? '+' : ''),
+      );
+      hint(message());
+      showSplits(last?.splits);
+    }
+    TimerRecords.update();
+  }
+  function animate(el) {
+    if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el.animate(
+        [
+          { opacity: 0.25, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 300, easing: 'ease-out' },
+      );
+  }
+  function fullscreen(on, native = true) {
+    closeFolds();
+    document.body.classList.toggle('focus-timer', on);
+    document.querySelector('header').inert = on || busy();
+    const expand = $('[data-t="expand"]');
+    if (expand) {
+      expand.innerHTML = icon(on ? 'shrink' : 'expand');
+      expand.title = on ? 'Exit fullscreen' : 'Fullscreen';
+      expand.setAttribute('aria-label', expand.title);
+    }
+    if (!native) return;
+    if (on && document.fullscreenEnabled && !document.fullscreenElement)
+      document.documentElement.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if (!active || document.fullscreenElement) return;
+    // Browsers can consume Escape before the page gets a keydown.
+    if (inspected && stage !== 'running') cancelInspection();
+    fullscreen(false, false);
+  });
+  function phase(value) {
+    stage = value;
+    $('#timerApp').dataset.phase = value;
+    document.body.classList.toggle('timing', value !== 'idle');
+    document.querySelector('header').inert = busy() || document.body.classList.contains('focus-timer');
+    $('#focusFive').inert = busy();
+    if (busy()) closeFolds();
+  }
+  function stopFrames() {
+    TimerAudio.stop();
+    cancelAnimationFrame(frame);
+    clearTimeout(hold);
+    held = null;
+    if (wake) {
+      wake.release().catch(() => {});
+      wake = null;
+    }
+  }
+  function cancelInspection() {
+    cancel();
+    toast('Inspection cancelled · Same scramble');
+  }
+  function cancel() {
+    stopFrames();
+    if (!shown()) return;
+    phase('idle');
+    penalty = inspected = 0;
+    armed = false;
+    update();
+  }
+  function leave() {
+    if (document.body.classList.contains('focus-timer')) fullscreen(false);
+    active = false;
+    ticket++;
+    stopFrames();
+    stage = 'idle';
+    held = null;
+    device = false;
+    armed = false;
+    document.body.classList.remove('timing', 'focus-timer');
+    document.querySelector('header').inert = false;
+  }
+  function tone(hz, delay = 0) {
+    if (!audio || db.signals === false) return;
+    const oscillator = audio.createOscillator(),
+      gain = audio.createGain();
+    oscillator.frequency.value = hz;
+    gain.gain.value = 0.14;
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(audio.currentTime + delay);
+    oscillator.stop(audio.currentTime + delay + 0.16);
+  }
+  function inspect(t) {
+    if (db.signals !== false && window.AudioContext) {
+      try {
+        audio ||= new AudioContext();
+        audio.resume().catch(() => {});
+      } catch {}
+    }
+    inspected = t;
+    warning = 0;
+    phase('inspection');
+    hint((wire() ? 'Start on the Stackmat' : 'Hold, then release to start') + ' · Esc to cancel');
+    const tick = () => {
+      const elapsed = performance.now() - inspected;
+      if (elapsed >= 12000 && warning < 2) {
+        warning = 2;
+        if (!TimerAudio.warn(12)) {
+          tone(980);
+          tone(980, 0.23);
+        }
+      } else if (elapsed >= 8000 && !warning) {
+        warning = 1;
+        if (!TimerAudio.warn(8)) tone(680);
+      }
+      read(
+        elapsed >= 17000
+          ? 'DNF'
+          : elapsed >= 15000
+            ? '+2'
+            : String(Math.floor(elapsed / 1000)),
+      );
+      if (elapsed >= 17000) {
+        finish(0, -1, 'Inspection');
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  function startRun(t) {
+    cancelAnimationFrame(frame);
+    clearTimeout(hold);
+    const elapsed = inspected ? t - inspected : 0;
+    penalty = inspectionPenalty(elapsed);
+    if (penalty === -1) {
+      finish(0, -1, 'Inspection');
+      return;
+    }
+    began = t;
+    splits = [];
+    phase('running');
+    TimerAudio.stop();
+    TimerAudio.start();
+    showSplits();
+    hint(splitting() ? 'Tap or press space after each step' : penalty ? '+2 inspection penalty' : '');
+    if (!wire()) {
+      const tick = () => {
+        read(db.blind ? '•••' : format(performance.now() - began));
+        Competition.race(performance.now() - began, db.blind);
+        frame = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+  }
+  function finish(ms, extra, source) {
+    const parts = stage === 'running' && splitting() && splits.length === 3
+      ? [...splits, Math.floor(ms) - splits.reduce((sum,n) => sum+n,0)] : undefined;
+    stopFrames();
+    blockUntil = performance.now() + 500;
+    inspected = 0;
+    armed = false;
+    penalty = 0;
+    const used = scramble;
+    phase('idle');
+    cache[timerEvent] = '';
+    if (!Competition.canRecord()) return;
+    const attempt = Solves.add(timerEvent, {
+      ms: Math.max(0, Math.floor(ms)),
+      scramble: used,
+      date: Date.now(),
+      penalty: extra,
+      source,
+      splits: parts,
+    });
+    TimerRecords.finish(timerEvent, attempt);
+    update();
+    Battle.finish(timerEvent, attempt);
+    animate($('#latest button'));
+    animate($('#focusFive button'));
+    if (Competition.finish(timerEvent, attempt)) return;
+    fresh();
+  }
+  function press(e, id) {
+    if (
+      !shown() ||
+      held !== null ||
+      !scramble ||
+      performance.now() < blockUntil ||
+      document.querySelector('dialog[open]')
+    )
+      return;
+    if (stage === 'running') {
+      if (wire()) return;
+      const elapsed = Math.max(0, Math.floor(now(e) - began));
+      if (splitting() && splits.length < 3) {
+        splits.push(elapsed - splits.reduce((sum,n) => sum+n,0));
+        showSplits(splits);
+        hint(splits.length === 3 ? 'Tap or press space to finish' : 'Tap or press space after ' + cfopSteps[splits.length]);
+        return;
+      }
+      finish(elapsed, penalty, typeof id === 'string' ? 'Keyboard' : 'Touch');
+      return;
+    }
+    if (wire() && (!device || !armed || !useInspection() || busy())) return;
+    TimerAudio.unlock();
+    held = id;
+    if (useInspection() && stage === 'idle') {
+      inspect(now(e));
+      return;
+    }
+    if (navigator.wakeLock)
+      navigator.wakeLock
+        .request('screen')
+        .then((lock) => {
+          if (busy()) wake = lock;
+          else lock.release();
+        })
+        .catch(() => {});
+    previous = now(e);
+    phase('holding');
+    hint('Keep holding…');
+    const ready = () => {
+      phase('ready');
+      hint('Ready · release to start');
+    };
+    if (db.hold === 0) ready();
+    else hold = setTimeout(ready, db.hold ?? 300);
+  }
+  function release(e, id) {
+    if (!shown() || held !== id) return;
+    held = null;
+    clearTimeout(hold);
+    if (stage === 'inspection') return;
+    if ((stage === 'ready' || stage === 'holding') && now(e) - previous >= (db.hold ?? 300))
+      startRun(now(e));
+    else if (inspected) {
+      phase('inspection');
+      hint('Hold, then release to start · Esc to cancel');
+    } else cancel();
+  }
+  function pauseDevice() {
+    if (!device || !shown()) return;
+    device = false;
+    armed = false;
+    stackmat.close();
+    $('#wirestate').textContent = 'Disconnected';
+    $('[data-t="wire"]').textContent = 'Connect Stackmat';
+    cancel();
+  }
+  function connect() {
+    TimerAudio.unlock();
+    if (device) {
+      pauseDevice();
+      return;
+    }
+    device = true;
+    armed = false;
+    lastWire = 0;
+    stackmat.connect(
+      db.audioInput,
+      (statusText, on) => {
+        if (!shown()) return;
+        device = on;
+        $('#wirestate').textContent = statusText;
+        $('[data-t="wire"]').textContent = on ? 'Disconnect' : 'Connect Stackmat';
+        if (!on) cancel();
+        hint(message());
+      },
+      ({ head, ms }) => {
+        if (!shown() || !device || !scramble || document.querySelector('dialog[open]')) return;
+        if (!ms) {
+          if (stage === 'running') cancel();
+          armed = true;
+          lastWire = 0;
+          $('#wirestate').textContent = 'Connected · receiving timer data';
+          if (stage === 'idle') hint(head === 'A' ? 'Ready · lift hands' : message());
+          return;
+        }
+        if (!armed) return;
+        if (stage !== 'running') {
+          if (useInspection() && stage !== 'inspection') {
+            armed = false;
+            hint('Reset and begin inspection first');
+            return;
+          }
+          startRun(performance.now());
+          if (stage !== 'running') return;
+        }
+        read(db.blind ? '•••' : format(ms));
+        Competition.race(ms, db.blind);
+        if (head === 'S' || (ms === lastWire && head !== ' ')) finish(ms, penalty, 'Stackmat');
+        lastWire = ms;
+      },
+    );
+  }
+
+  function manual() {
+    dialog(
+      'Enter solve time',
+      `<form id="manualForm"><label>Seconds or minutes and seconds<input id="manualValue" autofocus placeholder="12.34 or 1:02.345" required autocomplete="off"></label><label>Penalty<select id="manualPenalty"><option value="0">None</option><option value="2000">+2</option><option value="-1">DNF</option></select></label><button class="primary">Save solve</button></form>`,
+    );
+    $('#manualForm').onsubmit = (e) => {
+      e.preventDefault();
+      const input = $('#manualValue'),
+        m = input.value.trim().match(/^(?:(\d{1,3}):)?(\d{1,5})(?:[.,](\d{1,3}))?$/);
+      const ms =
+        m && (Number(m[1] || 0) * 60 + Number(m[2])) * 1000 + Number((m[3] || '').padEnd(3, '0'));
+      if (!ms || ms > 86400000 || (m[1] && Number(m[2]) >= 60)) {
+        input.setCustomValidity('Enter a positive time, for example 12.345');
+        input.reportValidity();
+        return;
+      }
+      modal.close();
+      finish(ms, Number($('#manualPenalty').value), 'Manual');
+    };
+    $('#manualValue').oninput = (e) => e.target.setCustomValidity('');
+  }
+  function click(e) {
+    const button = e.target.closest('[data-t]');
+    if (!button || busy()) return;
+    const k = button.dataset.t;
+    button.blur();
+    if (k === 'sessions') Solves.sessions(timerEvent);
+    if (k === 'expand') fullscreen(!document.body.classList.contains('focus-timer'));
+    if (k === 'wire') connect();
+    if (k === 'cfop' && canSplit()) {
+      db.cfop = !db.cfop;
+      persist();
+      button.setAttribute('aria-pressed', String(db.cfop));
+      update();
+    }
+    if (k === 'inspect') {
+      db.inspect = !db.inspect;
+      persist();
+      button.setAttribute('aria-pressed', String(useInspection()));
+      hint(message());
+    }
+    if (k === 'skip') fresh();
+    if (k === 'plus' || k === 'dnf') {
+      const r = Solves.rows(timerEvent).at(-1);
+      if (r) Solves.togglePenalty(timerEvent, r.id, k === 'plus' ? 2000 : -1);
+    }
+    if (k === 'edit' || k === 'row') {
+      const row = Solves.rows(timerEvent).at(-1 - Number(button.dataset.index || 0));
+      if (row) Solves.edit(timerEvent, row.id);
+    }
+    if (!scramble) return;
+    if (k === 'copy') copy(scramble);
+    if (k === 'manual') manual();
+    if (k === 'view')
+      dialog(
+        'Scramble preview',
+        `<div class="net-large">${net(scramble)}</div>${eventInfo(timerEvent).size ? '<p>White on top · green in front</p>' : ''}<p>${scramble}</p>`,
+      );
+  }
+  document.addEventListener('keydown', (e) => {
+    if ((active || page === 'history') && !busy() && (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' &&
+        !document.querySelector('dialog[open], [data-fold][aria-expanded=true]') &&
+        !e.target.isContentEditable && !e.target.closest('input,textarea,select')) {
+      e.preventDefault();
+      if (!e.repeat) Solves.deleteLatest(timerEvent);
+      return;
+    }
+    if (!active || document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Escape') {
+      if (e.repeat) return;
+      if (inspected && stage !== 'running') {
+        e.preventDefault();
+        cancelInspection();
+      } else if (busy()) cancel();
+      else if (document.body.classList.contains('focus-timer')) fullscreen(false);
+      return;
+    }
+    if (document.querySelector('[data-fold][aria-expanded=true]')) return;
+    if (e.code !== 'Space' || e.target.matches('input,textarea,select,button,a')) return;
+    e.preventDefault();
+    if (!e.repeat) press(e, 'Space');
+  });
+  document.addEventListener('keyup', (e) => {
+    if (active && e.code === 'Space') release(e, 'Space');
+  });
+  window.addEventListener('blur', () => {
+    if (active && ['holding', 'ready'].includes(stage)) cancel();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (active && document.hidden && busy()) {
+      cancel();
+      toast('Attempt cancelled when the timer was hidden.');
+    }
+  });
+  window.addEventListener('solveschange', update);
+  return { mount, leave, pauseDevice };
+})();

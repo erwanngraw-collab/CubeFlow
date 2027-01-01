@@ -1,0 +1,79 @@
+#battle-page {
+  width: min(100%, 780px);
+  margin: 32px auto;
+  font-variant-numeric: tabular-nums;
+}
+#battle-page p {
+  margin-top: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+#battle-page > :is(form, section), #battle-badge {
+  border: 1px solid #e9e1ff26;
+  border-radius: 22px;
+  background: linear-gradient(120deg, #302950a6, #171633a6);
+  backdrop-filter: blur(13px);
+  padding: clamp(14px, 3vw, 26px);
+  margin-top: 20px;
+}
+.battle-bots, .battle-scores {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0;
+  text-align: center;
+}
+.battle-bots button, .battle-scores div {
+  flex: 1;
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 13px;
+}
+.battle-bots button, #battle-pace {
+  background: #100d2080;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 6px;
+}
+.battle-bots button:is([aria-pressed=true], :hover) {
+  border-color: var(--lime);
+  background: #c8b4ff1a;
+}
+#battle-page b {
+  display: block;
+  font-size: 23px;
+  color: var(--lime);
+}
+#battle-pace {
+  width: 94px;
+  padding: 9px;
+  margin-left: 10px;
+}
+#battle-setup > button { margin: 16px 10px 0 0; }
+#battle-page table { width: 100%; text-align: left; }
+#battle-page :is(td, th) { border-top: 1px solid var(--line); padding: 9px 2px; }
+#battle-page th { color: var(--muted); font-size: 13px; }
+#battle-badge {
+  margin: 0 0 10px;
+  padding: 7px 15px;
+  color: var(--lime);
+  font-size: 13px;
+  font-weight: 600;
+}
+#timerApp[data-phase]:not([data-phase=idle]) #battle-badge { visibility: hidden; }
+
+#battle-page.competition > section{background:linear-gradient(125deg,#1d2940bf,#111827db)}
+.competition .comp-seq{font-size:18px;line-height:1.65;overflow-wrap:anywhere}
+.competition #comp-start,.competition .comp-back{margin:18px 16px 0 0}
+.competition .comp-back{color:var(--muted)}
+.competition table,.competition section>b{margin-top:16px}
+#battle-page .battle-bots b{font-size:clamp(14px,3vw,21px)}
+#battle-page .battle-bots button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#ghost-race{display:none;width:min(300px,70vw);height:10px;accent-color:var(--lime)}
+#timerApp[data-phase=running] #ghost-race[value]{display:block;margin:10px auto}
+#ghost-race.behind{accent-color:#ff9585}
+#fold-competition{max-height:min(60dvh,calc(100dvh - 164px))}
+@media(max-width:500px){
+  #battle-page .battle-bots{gap:5px}
+  #battle-page .battle-bots button{padding-inline:2px}
+  #battle-page table{font-size:13px}
+}
