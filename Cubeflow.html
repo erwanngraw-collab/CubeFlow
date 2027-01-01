@@ -3266,6 +3266,41 @@ header .wrap.bar{gap:6px}
   #modal .opt-row:has(.hold-field) > label { min-width: 90px }
 }
 
+/* Keep the timer controls within reach on short landscape screens. */
+@media (orientation: landscape) and (max-height: 540px) {
+  @media (min-width: 520px) {
+    header { padding-top: 4px }
+    header .wrap.bar { flex-wrap: nowrap; height: 50px; padding: 4px 8px }
+    #nav { order: 0; width: auto; flex: 1; min-width: 0 }
+    #nav > .fold > button svg { display: none }
+  }
+  @media (max-width: 680px) {
+    .bar .brand { font-size: 0; gap: 0 }
+    #nav > button, #nav > .fold > button { padding-inline: 2px; font-size: 12px }
+  }
+  body:not(.timing, .focus-timer) .time-stage {
+    min-height: calc(100dvh - 62px);
+    padding-top: 4px;
+  }
+  .scramble-top { margin-bottom: 0 }
+  #notation { font-size: 15px; line-height: 1.35 }
+  #touchZone { min-height: 0; padding-block: 4px }
+  #timerHint { margin-top: 4px; line-height: 1.5 }
+  .timer-results { margin-bottom: 4px }
+  .time-tools { padding: 3px }
+  #sessionPB { top: 5px; bottom: auto; padding-block: 8px }
+  @media (max-height: 310px) {
+    body:not(.timing) #touchZone[data-solve]:not([data-solve=""]) #timerHint { display: none }
+    body:not(.timing, .focus-timer) #touchZone { padding-block: 0 }
+  }
+  .focus-timer:not(.timing) .time-stage {
+    padding-left: calc(var(--sidebar-width) + 4vw);
+    --center-width: calc(94vw - var(--sidebar-width));
+  }
+  .focus-timer.timing #timerApp #focusFive { display: none }
+  .focus-timer.timing .time-stage { --center-width: 94vw }
+}
+
 </style>
     <style>
 dialog.session-sheet {
@@ -7352,6 +7387,9 @@ document.addEventListener(
   },
   true,
 );
+
+// Open trays have offsets measured against the previous viewport.
+matchMedia('(orientation: landscape)').addEventListener('change', () => closeFolds());
 
 </script>
     <script>

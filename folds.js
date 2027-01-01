@@ -63,3 +63,6 @@ document.addEventListener(
   },
   true,
 );
+
+// Open trays have offsets measured against the previous viewport.
+matchMedia('(orientation: landscape)').addEventListener('change', () => closeFolds());
