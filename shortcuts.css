@@ -1,0 +1,24 @@
+.shortcut-guide { border: 1px solid var(--line); border-radius: 12px; margin: 8px 0; padding: 0 14px }
+.shortcut-guide summary { cursor: pointer; padding: 12px 14px; margin: 0 -14px; font-weight: 600 }
+.shortcut-guide summary::marker { color: var(--lime) }
+.shortcut-guide h3 { color: var(--lime); font-size: 13px; margin: 14px 0 5px }
+.shortcut-guide div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 14px }
+.shortcut-guide div + div { border-top: 1px solid var(--line) }
+.shortcut-guide div:last-child { margin-bottom: 10px }
+.shortcut-guide span { overflow-wrap: anywhere }
+.shortcut-guide kbd {
+  display: block;
+  flex: none;
+  width: max-content;
+  min-width: 26px;
+  margin: 0;
+  padding: 3px 7px;
+  background: var(--surface);
+  color: var(--soft);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  text-align: center;
+  white-space: nowrap;
+  font: 600 13px Inter, sans-serif;
+}

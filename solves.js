@@ -301,6 +301,7 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
       const id=target.id;
       const index=g.rows.indexOf(target);
       g.rows.splice(index,1);save(size);
+      const restoreRound=Competition.removeRankedAttempts(size,[target]);
       const undo=dialog('Solve deleted',`<p>Removed ${format(target)} from ${clean(g.name)}.</p><div class="sv-flex">${button('done','Done')}${button('undo','Undo deletion','sv-yes')}</div>`);
       undo.addEventListener('close',()=>{
         if(!db[size].groups.some(group=>group.rows.some(r=>r.id===id))) Battle.undo(id);
@@ -308,7 +309,11 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
       undo.querySelector('[data-sv=done]').onclick=()=>undo.close();
       undo.querySelector('[data-sv=undo]').onclick=()=>{
         const dest=db[size].groups.find(a=>a.id===g.id);
-        if(dest&&!dest.rows.some(r=>r.id===id)){dest.rows.splice(index,0,target);save(size)}
+        if(dest&&!dest.rows.some(r=>r.id===id)){
+          dest.rows.splice(index,0,target);
+          save(size);
+          restoreRound?.();
+        }
         undo.close();
       };
   }
@@ -345,6 +350,7 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
         if(!data.groups.length)data.groups=fresh().groups;
         if(!data.groups.some(g=>g.id===data.current))data.current=data.groups[0].id;
         Battle.removeAttempts(n,group.rows);
+        Competition.removeRankedAttempts(n,group.rows);
         save(n,'session deletion');
         navigate(page,page==='statistics'?statsPanel:'');
       },
@@ -394,6 +400,7 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     refresh(size);
   }
   function importSessions(sessions,size){
+    if(Competition.inProgress())return 'Pause the competition before importing.';
     if(locked||dirty)return 'Resolve the storage warning before importing.';
     const next=structuredClone(db), known=new Map();
     const identity=r=>JSON.stringify([r.date,r.ms,r.scramble]);
@@ -424,7 +431,14 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     if(!added)return 'All selected solves are already in CubeFlow.';
     try{replaceHistory(next,size,'csTimer import')}
     catch{return 'Could not save the import. Check browser storage and other open tabs.'}
-    toast(added+' solves imported · '+duplicates+' duplicates skipped');
+    toast(added+' solves imported · '+duplicates+' duplicates skipped · Open Sessions to view');
+  }
+  function chooseCs(size,done){
+    CsImport.choose(file=>CsImport.preview(file,row,items=>{
+      const error=importSessions(items,size);
+      if(!error)done?.();
+      return error;
+    }));
   }
   async function restore(file,size){
     if(!file)return;
@@ -506,7 +520,7 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     }).join('');
     const host=document.getElementById('main')||document.querySelector('main');
     host.innerHTML=`<section id="sv-history" class="sv" data-size="${size}" data-offset="${offset}">
-      <div class="sv-flex"><h1>Solve history${todayOnly?' · Today':''}</h1><div class="sv-controls"><button class="sv-btn" data-act="page:statistics">Statistics</button>${button('sessions','Manage sessions','sv-yes')}</div></div>
+      <div class="sv-flex"><h1>Solve history${todayOnly?' · Today':''}</h1><div class="sv-controls"><button class="sv-btn" data-act="page:statistics">Statistics</button>${button('cstimer','Import from csTimer')}${button('sessions','Manage sessions','sv-yes')}</div></div>
       <div class="sv-sub"><strong class="sv-lime">${eventInfo(size).name}</strong> &nbsp; / &nbsp; ${clean(name(size))}</div>
       <div class="sv-stats" ${sim?'style="grid-template-columns:1fr 1fr"':''}>${summary}</div>
       ${todayOnly?'':Rounds.html(size)}
@@ -523,9 +537,9 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
       <table class="sv-data"><thead><tr><th style="width:10%">#</th><th>Date</th><th>Time</th><th class="sv-medium">${sim?"Round Ao5":eventAverage(size)}</th><th class="sv-wide">Input</th><th class="sv-wide" style="width:35%">Scramble</th></tr></thead><tbody>${body}</tbody></table>
       <div class="sv-flex sv-pager"><small>${offset+1}–${Math.min(n,offset+pageSize)} of ${n}</small><div class="sv-controls">${offset?button('prev','Previous'):''}${offset+pageSize<n?button('next','Next'):''}</div></div>`:
       `<p class="sv-empty">${todayOnly?'No solves today. Press T to show all solves.':'No solves in this session yet. Finish a solve in the timer to see it here.'}</p>`}</section>
-      <div class="sv-flex sv-sub"><p>Backups include solve sessions for all events.</p><div class="sv-controls">${button('backup','Back up JSON')}${button('import','Restore JSON')}${button('archive','Automatic backups')}${button('cstimer','Import csTimer')}
+      <div class="sv-flex sv-sub"><p>Backups include solve sessions for all events.</p><div class="sv-controls">${button('backup','Back up JSON')}${button('import','Restore JSON')}${button('archive','Automatic backups')}
       <input type="file" hidden accept="application/json,.json" aria-label="Choose backup">
-      <input type="file" hidden id="cs-file" accept=".txt,.json" aria-label="Choose csTimer export"></div></div>
+      <input type="file" hidden id="cs-file" accept=".txt,.json,.csv" aria-label="Choose csTimer export"></div></div>
       </section>`;
     const root=host.querySelector('#sv-history'),input=root.querySelector('input');
     const target=root.querySelector('.sv-target select');
@@ -586,5 +600,5 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     }
     save(size);
   }
-  window.Solves={visibleRows,toggleToday,get todayOnly(){return todayOnly},session,entries,activate,collection,changeCube,clean,dialog,duration,best,score,deleteLatest,deleteById,swipedLeft,togglePenalty,rows,findAttempt,add,edit,sessions,name,history,format,avg};
+  window.Solves={chooseCs,visibleRows,toggleToday,get todayOnly(){return todayOnly},session,entries,activate,collection,changeCube,clean,dialog,duration,best,score,deleteLatest,deleteById,swipedLeft,togglePenalty,rows,findAttempt,add,edit,sessions,name,history,format,avg};
 })();

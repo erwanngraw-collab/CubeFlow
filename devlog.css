@@ -1,0 +1,22 @@
+.dev-log {
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.dev-log summary {
+  padding: 12px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.dev-log summary::marker, .dev-log summary:hover, .dev-log time { color: var(--lime) }
+.dev-log article {
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  line-height: 1.5;
+  font-size: 14px;
+}
+.dev-log time { font-size: 12px }
+.dev-log h3 { margin: 2px 0 6px; font-size: 16px }
+.dev-log ul { margin: 0; padding-left: 18px; color: var(--soft) }
+.dev-log li::marker { color: var(--lime) }
+.dev-log li + li { margin-top: 4px }

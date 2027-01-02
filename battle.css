@@ -173,3 +173,40 @@
   .relay-panel .sim-actions {gap:6px}
   #relay-edit {padding:12px 8px;font-size:13px}
 }
+
+#battle-page:has(.rival-grid) {width:min(100%, 960px);container-type:inline-size}
+.rival-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:22px 0}
+.rival-grid button {
+  --rival:#54ebba;
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;
+  border-radius:18px;border:1px solid var(--line);padding:16px 4px;
+  color:white;background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--rival) 18%,transparent),transparent 72%),var(--bg);
+  white-space:normal;line-height:1.2;
+}
+.rival-grid button:nth-child(2){--rival:#cf9aff}
+.rival-grid button:nth-child(3){--rival:#ff9d5c}
+.rival-grid button:nth-child(4){--rival:#65caff}
+.rival-grid button:nth-child(5){--rival:#ffda79}
+.rival-grid button:is(:hover,[aria-pressed=true]){border-color:var(--rival)}
+.rival-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--rival);background-color:color-mix(in srgb,var(--rival) 12%,var(--bg))}
+.rival-grid button[aria-pressed=true]::after{content:'✓';position:absolute;top:7px;right:7px;background:var(--rival);color:#101425;font-weight:bold;border-radius:50%;width:18px;line-height:18px}
+.rival-grid button:disabled{opacity:.55}
+.rival-grid button:disabled[aria-pressed=true]{opacity:1}
+.rival-grid small {color:var(--rival);font-size:10px;letter-spacing:.11em;text-transform:uppercase;font-weight:750}
+.rival-grid strong {font-size:clamp(13px,1.85cqw,16px)}
+#battle-page .rival-grid b {color:var(--rival);font-size:26px;letter-spacing:-.04em}
+.rival-face {display:inline-block;flex:none;width:clamp(64px,10cqw,98px);aspect-ratio:1;border-radius:50%;background:url(bot-faces.png) 1% 1% / 204% 204%;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--rival,var(--line));margin:6px 0}
+.face-1 {background-position:99% 1%}
+.face-2 {background-position:1% 99%}
+.face-3 {background-position:99% 99%}
+.face-4 {background:url(wang-avatar.jpg) center 12% / 150%}
+#battle-badge .rival-face {width:26px;margin:0 5px 0 0;vertical-align:middle}
+#battle-badge:has(.rival-face){white-space:normal;max-width:100%}
+@container (max-width: 690px) {
+  .rival-grid {grid-template-columns:1fr;gap:7px}
+  .rival-grid button {display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;text-align:left;padding:9px 30px 9px 12px;gap:3px 12px}
+  .rival-grid .rival-face {grid-column:1;grid-row:1/3;width:40px;margin:0}
+  .rival-grid small,.rival-grid strong {grid-column:2}
+  #battle-page .rival-grid b {grid-column:3;grid-row:1/3;font-size:19px}
+  .rival-grid button[aria-pressed=true]::after {top:calc(50% - 9px)}
+}

@@ -67,9 +67,14 @@ window.SessionUI = (() => {
       }
       view('Sessions',`<div class="ss-actions"><button type="button" id="ss-export" title="Export solve history as JSON">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M4 15v6h16v-6M12 3v13m-5-5 5 5 5-5"/></svg>Export</button>
+        <button type="button" id="ss-cstimer">Import from csTimer</button>
         <button type="button" class="ss-primary" id="ss-new">+ New session</button></div>
         ${entries.length?cards(true)+cards(false):'<p>Create a session or record a solve to get started.</p>'}`);
       q('#ss-export').onclick=()=>backup();
+      q('#ss-cstimer').onclick=()=>Solves.chooseCs(size,()=>{
+        d.close();
+        Solves.sessions(size);
+      });
       q('#ss-new').onclick=picker;
       d.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>complete(select(entries[b.dataset.open])));
       d.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{

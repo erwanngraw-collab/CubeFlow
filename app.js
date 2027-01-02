@@ -380,22 +380,27 @@ function library() {
   };
   cards();
 }
-const norm = (s) =>
+const compactMoves = (s) =>
   s
-    .toLowerCase()
-    .replace(/[’′]/g, "'")
+    .replace(/[’‘′]/g, "'")
+    .replace(/([URFDLB])w/g, (_, face) => face.toLowerCase())
     .replace(/[\s()·-]/g, '');
+const norm = s => compactMoves(s.toLowerCase());
 // The search fields are immutable for the lifetime of each case.
 const searchIndex = new WeakMap();
 function searchText(c) {
   if (!searchIndex.has(c)) {
-    searchIndex.set(c,[c.name,c.id,c.group,c.kind || '',...c.algs].map(norm).join('\n'));
+    searchIndex.set(c,{
+      labels:[c.name,c.id,c.group,c.kind || ''].map(norm).join('\n'),
+      moves:c.algs.map(compactMoves).join('\n'),
+    });
   }
   return searchIndex.get(c);
 }
 const caseNameOrder = new Intl.Collator('en', {numeric:true});
 function filtered() {
   const q = norm(query);
+  const moves = compactMoves(query);
   const due = status === 'Due for review' ? new Set(dueCases(db.mode || 'Execution')) : null;
   let rows = CASES.filter(
     (c) =>
@@ -404,7 +409,7 @@ function filtered() {
       (!trapped || trapped === c.kind) &&
       (due ? due.has(c) : !status || status === record(c).status) &&
       (!savedOnly || record(c).saved) &&
-      (!q || searchText(c).includes(q)),
+      (!q || searchText(c).labels.includes(q) || searchText(c).moves.includes(moves)),
   );
   if (order === 'Fewest moves') {
     const lengths = new Map(rows.map(c=>[c,Cube.tokens(alg(c)).length]));
@@ -637,6 +642,11 @@ async function action(a, el) {
   const [key, value] = a.split(':'),
     c = byId(el.closest('[data-id]')?.dataset.id);
   switch (key) {
+    case 'free-practice':
+      Battle.stop();
+      Competition.pause();
+      navigate('timer');
+      break;
     case 'training':
     case 'competition':
     case 'statistics':
@@ -776,7 +786,7 @@ async function action(a, el) {
       if (page === 'timer') Timer.pauseDevice();
       dialog(
         'Settings',
-        `<div class="t-options"><div id="wall-settings"></div><label>Timer input<select id="timerInput"><option value="keyboard">Keyboard / touch</option><option value="wired">Stackmat G4 / G5 · wired audio</option></select></label><div id="sm-test" hidden></div><div class="opt-row"><div class="hold-field"><label for="delay">Hold to start</label><div class="hold-stepper">
+        `${shortcutHTML()}${devLogHTML()}<button type="button" id="cs-settings">Import from csTimer</button><div class="t-options"><div id="wall-settings"></div><label>Timer input<select id="timerInput"><option value="keyboard">Keyboard / touch</option><option value="wired">Stackmat G4 / G5 · wired audio</option></select></label><div id="sm-test" hidden></div><div class="opt-row"><div class="hold-field"><label for="delay">Hold to start</label><div class="hold-stepper">
 <button type="button" id="hold-less" aria-label="Decrease hold time">−</button>
 <select id="delay">${Array.from({length:61},(_,i)=>i*50).map(n=>`<option value="${n}" ${n===(db.hold??300)?'selected':''}>${n ? (n/1000).toFixed(2)+' s' : 'Instant'}</option>`).join('')}</select>
 <button type="button" id="hold-more" aria-label="Increase hold time">+</button></div></div><label>Precision<select id="places"><option value="2">0.00</option><option value="3" ${db.places === 3 ? 'selected' : ''}>0.000</option></select></label></div>
@@ -785,6 +795,7 @@ async function action(a, el) {
 <p>Keyboard or touch only. Press Space or tap after Cross, F2L, OLL and PLL. The fourth press stops the timer.</p>
 </div><div class="l-options"><h2>Algorithm settings</h2><label>Library view<select id="layout">${options(['grid', 'list'], db.layout)}</select></label><label>Default practice mode<select id="mode">${options(['Execution', 'Recognition'], db.mode)}</select></label><label><input type="checkbox" id="moves" ${db.hide ? 'checked' : ''}> Hide moves on cards</label><p>Your ${eventInfo(puzzle).short} progress and preferences are stored separately in this browser.</p></div><div class="save-line"><button data-act="prefs" class="primary">Save settings</button> <button class="link" style="margin:12px" data-act="export">Export learning data</button></div>`,
       );
+      $('#cs-settings').onclick=()=>Solves.chooseCs(timerEvent);
       Wallpaper.mount($('#wall-settings'));
       Atmosphere.settings($('#wall-settings'));
       TimerAudio.settings($('#timer-audio'));

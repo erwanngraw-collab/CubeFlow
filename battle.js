@@ -2,7 +2,7 @@ const Battle = (() => {
   const key = 'cubeflow.battle.v1';
   const matches = {};
   for (const size of eventIds) {
-    matches[size] = { pace: eventInfo(size).pace, rounds: [] };
+    matches[size] = { pace: 60, profile: 0, rounds: [] };
     try {
       const saved = JSON.parse(localStorage.getItem(key + size));
       if (Number.isFinite(saved?.pace) && Array.isArray(saved.rounds) &&
@@ -27,22 +27,20 @@ const Battle = (() => {
     const { pace, rounds } = matches[timerEvent];
     const counts = totals(rounds);
     const playing = active === timerEvent;
-    const base = eventInfo(timerEvent).pace;
-    const speeds = [Math.min(540, base * 2), base, base / 2];
+    let profile = matches[timerEvent].profile ?? 1;
     page.innerHTML = `
-      <h1>Bot battle</h1>
-      <p>Race a simulated opponent on ${eventInfo(timerEvent).name}. Each timed solve counts as one round.</p>
+      <div class="sim-head"><h1>Casual battle</h1><span class="sim-eyebrow">${icon('cube')} ${eventInfo(timerEvent).name}</span></div>
       <form id="battle-setup">
-        <h2>Choose a bot</h2>
-        <div class="battle-bots">${speeds.map((s,i) =>
-          `<button type="button" data-pace="${s}">${Competition.bots[i].name}<b>${s}s</b>${Competition.bots[i].style}</button>`).join('')}</div>
-        <label>Bot pace in seconds<input id="battle-pace" type="number" required min="1" max="540" step="0.01" value="${pace}"></label>
-        <p>Choose a personality, then adjust its pace. Penalties count and a DNF loses the round. Manual entries are skipped.</p>
+        <h2>Choose your opponent</h2>
+        <p>One timed solve per round · Unlimited rounds · No rating changes</p>
+        ${Competition.lineup(profile)}
+        <label>Simulated pace (seconds)<input id="battle-pace" type="number" required min="1" max="540" step="0.01" value="${pace}"></label>
+        <p>Adjust the pace or use the preset. A DNF loses the round. Manual entries are skipped.</p>
         <button class="primary">${icon('play')} Start battle</button>
         ${playing ? '<button type="button" data-act="page:timer">Resume</button><button type="button" id="battle-stop">End battle</button>' : ''}
       </form>
       <section>
-        <h2>${playing ? 'Current' : 'Last'} battle · ${pace}s pace</h2>
+        <h2>${playing || rounds.length ? (playing ? 'Current' : 'Last')+' battle · '+Competition.bots[profile].name+' · '+pace+'s' : 'Scoreboard'}</h2>
         <div class="battle-scores">${[['Wins',counts.Win],['Losses',counts.Loss],['Ties',counts.Tie],
           ['Win rate',rounds.length ? Math.round(100 * counts.Win / rounds.length) + '%' : '—']]
           .map(([label,n]) => `<div>${label}<b>${n}</b></div>`).join('')}</div>
@@ -53,7 +51,6 @@ const Battle = (() => {
       </section>`;
     const input = $('#battle-pace');
     const choices = page.querySelectorAll('[data-pace]');
-    let profile = matches[timerEvent].profile ?? 1;
     const highlight = () => choices.forEach((button,i) =>
       button.setAttribute('aria-pressed', i === profile));
     choices.forEach((button,i) => button.onclick = () => {
@@ -85,13 +82,20 @@ const Battle = (() => {
     const { pace, rounds } = matches[timerEvent];
     const last = rounds.at(-1);
     const { Win, Loss } = totals(rounds);
-    badge.textContent = last ? `${result(last)} · Bot ${time(last.bot)} · You ${Win} – ${Loss} Bot` : `Battle · Bot pace ${pace}s`;
+    const profile = matches[timerEvent].profile ?? 1;
+    badge.innerHTML = Competition.portrait(profile);
+    badge.append(Competition.bots[profile].name + (last ? ` · ${time(last.bot)} · ${result(last)} · You ${Win} – ${Loss} Bot` : ` · ${pace}s pace`));
   }
-  function finish(size, attempt) {
+  function opponent(){
+    if(active !== timerEvent) return null;
+    const {profile=1,pace,rounds}=matches[active];
+    return {profile,pace,round:rounds.length};
+  }
+  function finish(size, attempt, plannedTime) {
     if (active !== size || attempt.source === 'Manual') return;
     const { pace, rounds } = matches[size];
     const { id, ms, penalty } = attempt;
-    const bot = Competition.botTime(matches[size].profile ?? 1, pace, rounds.length);
+    const bot = plannedTime ?? Competition.botTime(matches[size].profile ?? 1, pace, rounds.length);
     rounds.push({ id, ms, penalty, bot });
     save(size);
     timer();
@@ -130,5 +134,5 @@ const Battle = (() => {
     match.rounds=remaining;
     save(size);
   }
-  return { mount, timer, finish, undo, removeAttempts, stop:()=>{active=null} };
+  return { mount, timer, opponent, finish, undo, removeAttempts, stop:()=>{active=null} };
 })();

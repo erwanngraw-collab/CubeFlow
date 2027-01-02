@@ -111,9 +111,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <link rel="stylesheet" href="statistics.css">
     <link rel="stylesheet" href="training.css">
     <link rel="stylesheet" href="layout.css">
+    <link rel="stylesheet" href="bot-cube.css">
     <link rel="stylesheet" href="sessions.css">
     <link rel="stylesheet" href="rounds.css">
     <link rel="stylesheet" href="session-timer.css">
+    <link rel="stylesheet" href="devlog.css">
+    <link rel="stylesheet" href="shortcuts.css">
     <link rel="stylesheet" href="algorithms.css">
 </head>
   <body>
@@ -464,7 +467,7 @@ window.CASES = [
     }
     return svg(planes.sort((a,b)=>a[0]-b[0]).map(p=>p[1]).join(''),'Turning '+turn);
   }
-  window.Cube={tokens,inverse,state,diagram,view,frame,position:alg=>apply(tokens(alg))};
+  window.Cube={apply,tokens,inverse,state,diagram,view,frame,position:alg=>apply(tokens(alg))};
 })();
 
 </script>
@@ -2565,11 +2568,16 @@ SOFTWARE.
     <script src="records.js"></script>
     <script src="timer-audio.js"></script>
     <script src="timer-look.js"></script>
+    <script src="devlog.js"></script>
+    <script src="shortcuts.js"></script>
     <script src="timer.js"></script>
     <script src="goals.js"></script>
     <script src="progression.js"></script>
     <script src="battle.js"></script>
     <script src="competition.js"></script>
+    <script src="beginner.js"></script>
+    <script src="advanced.js"></script>
+    <script src="bot-cube.js"></script>
     <script src="training.js"></script>
     <script src="puzzle-geometry.js"></script>
     <script src="pyraminx.js"></script>

@@ -1,11 +1,16 @@
 from pathlib import Path
 import re
+from base64 import b64encode
 
 root = Path(__file__).resolve().parent
 def inline(match):
     name = match[1] or match[2]
     tag = 'script' if name.endswith('.js') else 'style'
     body = (root / name).read_text(encoding='utf-8')
+    if name == 'battle.css':
+        for file, mime in [('bot-faces.png','png'), ('wang-avatar.jpg','jpeg')]:
+            data = b64encode((root / file).read_bytes()).decode('ascii')
+            body = body.replace(f'url({file})', f'url(data:image/{mime};base64,{data})')
     return f'<{tag}>\n{body}\n</{tag}>'
 
 html = (root / 'index.html').read_text(encoding='utf-8')
@@ -13,6 +18,10 @@ html = re.sub(r'<script src="([\w.-]+\.js)"></script>|<link rel="stylesheet" hre
 (root / 'Cubeflow.html').write_text(html, encoding='utf-8')
 
 # Bundle the installable edition separately so the desktop HTML still runs standalone.
+import sys
+if '--desktop-only' in sys.argv:
+    sys.exit(0)
+
 from hashlib import sha256
 from zipfile import ZipFile, ZIP_DEFLATED
 source = root / 'pwa'

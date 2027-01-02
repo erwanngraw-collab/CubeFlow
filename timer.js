@@ -169,11 +169,13 @@ const Timer = (() => {
     animate($('#notation'));
     animate($('#net'));
     $('#net').innerHTML = net(value);
+    BotCube.prepare(value);
     $('[data-t="previous"]').disabled = Competition.inProgress() || trail().index < 1;
     $('[data-t="skip"]').disabled = Competition.inProgress();
     hint(message());
   }
   async function fresh() {
+    BotCube.clear();
     const id = ++ticket;
     const list = Competition.inProgress() ? null : trail();
     $('[data-t="previous"]').disabled = true;
@@ -437,7 +439,8 @@ const Timer = (() => {
     if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   document.addEventListener('fullscreenchange', () => {
-    if (!active || document.fullscreenElement) return;
+    // F already cleared focus mode. Only a browser-driven exit can be Escape.
+    if (!active || document.fullscreenElement || !document.body.classList.contains('focus-timer')) return;
     // Browsers can consume Escape before the page gets a keydown.
     if (inspected && stage !== 'running') cancelInspection();
     fullscreen(false, false);
@@ -466,6 +469,7 @@ const Timer = (() => {
   }
   function cancel() {
     stopFrames();
+    BotCube.reset();
     if (!shown()) return;
     phase('idle');
     penalty = inspected = 0;
@@ -473,6 +477,7 @@ const Timer = (() => {
     update();
   }
   function leave() {
+    BotCube.clear();
     if (document.body.classList.contains('focus-timer')) fullscreen(false);
     active = false;
     ticket++;
@@ -545,6 +550,7 @@ const Timer = (() => {
     began = t;
     splits = [];
     phase('running');
+    BotCube.run(began,wire());
     TimerAudio.stop();
     TimerAudio.start();
     showSplits();
@@ -559,6 +565,7 @@ const Timer = (() => {
     }
   }
   function finish(ms, extra, source) {
+    const plannedTime = BotCube.time();
     const parts = stage === 'running' && splitting() && splits.length === 3
       ? [...splits, Math.floor(ms) - splits.reduce((sum,n) => sum+n,0)] : undefined;
     stopFrames();
@@ -579,11 +586,11 @@ const Timer = (() => {
     });
     if (!simulation()) TimerRecords.finish(timerEvent, attempt);
     update();
-    Battle.finish(timerEvent, attempt);
+    Battle.finish(timerEvent, attempt, plannedTime);
     animate($('#readout'));
     animate($('#latest button'));
     animate($('#focusFive button'));
-    if (Competition.finish(timerEvent, attempt)) return;
+    if (Competition.finish(timerEvent, attempt, plannedTime)) return;
     fresh();
   }
   function press(e, id) {
@@ -694,6 +701,7 @@ const Timer = (() => {
         }
         read(db.blind ? '•••' : format(ms));
         Competition.race(ms, db.blind);
+        BotCube.sync(ms);
         if (head === 'S' || (ms === lastWire && head !== ' ')) finish(ms, penalty, 'Stackmat');
         lastWire = ms;
       },
@@ -825,6 +833,22 @@ const Timer = (() => {
       return;
     }
     if (document.querySelector('[data-fold][aria-expanded=true]')) return;
+    if (!e.shiftKey && !e.target.closest('select')) {
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        if (!e.repeat && stage === 'running')
+          finish(wire() ? lastWire : now(e) - began, -1, wire() ? 'Stackmat' : 'Keyboard');
+        return;
+      }
+      const action = timerKeys.get(e.key.toLowerCase());
+      if (action && (!busy() || action === 'expand')) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (action === 'expand') fullscreen(!document.body.classList.contains('focus-timer'));
+        else document.querySelector(`#timerApp [data-t="${action}"]`)?.click();
+        return;
+      }
+    }
     if (stage === 'running' && /^[cvbnm]$/i.test(e.key)) {
       e.preventDefault();
       if (!e.repeat) press(e, e.code);

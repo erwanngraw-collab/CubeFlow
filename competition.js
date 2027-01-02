@@ -6,12 +6,23 @@ const Competition = (() => {
     ['ghost','Ghost racing','stats'],
   ];
   const bots = [
-    {name:'Orbit', style:'Steady', detail:'Stays within 4% of pace.'},
-    {name:'Nova', style:'Closer', detail:'Speeds up through each five-round set.'},
-    {name:'Bolt', style:'Wildcard', detail:'Swings up to 24% either way.'},
+    {name:'Orbit', pace:60, variation:.04, detail:'Keeps a steady rhythm.'},
+    {name:'Nova', pace:45, variation:.04, detail:'Gets faster across each five-round set.'},
+    {name:'Bolt', pace:30, variation:.12, detail:'Varies by up to 12% each round.'},
+    {name:'Blaze', pace:15, variation:.06, detail:'Stays close to 15 seconds.'},
+    {name:'Yiheng Wang', pace:4, variation:.05, detail:'Final challenge. Simulated times between 3.80 and 4.20 seconds.'},
   ];
+  const portrait=i=>`<span aria-hidden="true" class="rival-face face-${i}"></span>`;
+  function lineup(profile,locked=false){
+    return `<div class="rival-grid" role="group" aria-label="Choose a simulated opponent">
+      ${bots.map((bot,i)=>`<button type="button" data-profile="${i}" data-pace="${bot.pace}"
+        aria-pressed="${i===profile}" ${locked?'disabled':''}>
+        <small>${i===4?'Final boss':'Level '+(i+1)}</small>
+        ${portrait(i)}<strong>${bot.name}</strong><b>${bot.pace}s</b>
+      </button>`).join('')}</div>`;
+  }
   function botTime(i,pace,round,random=Math.random()){
-    const variation=[.04,.09,.24][i];
+    const variation=bots[i].variation;
     const factor=1+(random*2-1)*variation+(i===1?.04*(2-round%5):0);
     return Math.round(100*pace*factor)*10;
   }
@@ -46,13 +57,17 @@ const Competition = (() => {
        (mode!=='relay'||(valid&&old.rows.every((row,i)=>row.size===legs[i])))){
       if(mode==='relay')old.legs=legs;
       // History may have been edited before this competition was opened.
+      const kept=[];
       for(const row of old.rows){
         const attempt=Solves.findAttempt(row.size,row.id);
+        if(mode==='ranked'&&!attempt)continue;
         if(attempt){
           row.ms=attempt.ms;
           row.penalty=attempt.penalty;
         }
+        kept.push(row);
       }
+      if(kept.length!==old.rows.length){old.rows=kept;save(old)}
       records.set(key(r),old);
       return old;
     }
@@ -61,7 +76,7 @@ const Competition = (() => {
   const delta=row=>Math.sign(row.bot-score(row))*16;
   const rating=r=>r.rating+r.rows.reduce((sum,row)=>sum+delta(row),0);
   const tier=value=>value<900?'Bronze':value<1100?'Silver':value<1300?'Gold':'Platinum';
-  const pace=r=>eventInfo(r.size).pace*2**((1000-r.rating)/600);
+  const pace=r=>bots[r.profile].pace;
   function summary(r){
     const {rows,mode}=r;
     if(mode==='ranked'){
@@ -79,7 +94,7 @@ const Competition = (() => {
     const {legs,rows}=r, done=rows.length===legs.length;
     const total=duration(rows.reduce((sum,row)=>sum+score(row),0));
     host.innerHTML=`<div class="sim-head"><h1>Relay</h1>
-      <button class="comp-back" data-act="page:timer">${icon('timer')} Free practice</button></div>
+      <button class="comp-back" data-act="free-practice">${icon('timer')} Free practice</button></div>
       <section class="relay-panel">
         <div class="sim-eyebrow">${icon('layers')} ${legs.length} legs · ${done?'Complete':rows.length?'Paused':'Setup'}</div>
         <h2>${rows.length?(done?'Total time':'Time so far')+' · '+total:'Choose your puzzles'}</h2>
@@ -144,7 +159,7 @@ const Competition = (() => {
     const done=rows.length===n, pending=rows.length>0&&!done;
     const ghosts=mode==='ghost'?Solves.rows(size).filter(row=>Number.isFinite(score(row))):[];
     const description={
-      ranked:'Five rounds against a bot. Win 16 points per victory, lose 16 per defeat. Higher ratings bring faster opponents in the next set.',
+      ranked:'Five rounds · +16 per win · −16 per loss · Ties score zero',
       ghost:'Race your fastest or most recent finish from the current session. The race bar tracks your time against the ghost.',
     };
     const host=$('#battle-page');
@@ -155,7 +170,7 @@ const Competition = (() => {
           <small>#${i+1}</small><strong>${rows[i]?format(rows[i]):i===rows.length?'Next':'—'}</strong>
         </li>`).join('');
       host.innerHTML=`<div class="sim-head"><h1>Comp Sim</h1>
-        <button class="comp-back" data-act="page:timer">${icon('timer')} Free practice</button></div>
+        <button class="comp-back" data-act="free-practice">${icon('timer')} Free practice</button></div>
         <section class="sim-quick">
           <div class="sim-eyebrow">${icon('cube')} ${info.short} · Quick round</div>
           <h2>${done?'Round complete':pending?'Attempt '+(rows.length+1)+' of '+n:n===5?'Average of 5':'Mean of 3'}</h2>
@@ -181,14 +196,12 @@ const Competition = (() => {
     }
     if(mode==='relay')relayPanel(host,r);
     else if(mode!=='sim')host.innerHTML=`
-      <h1>${title(mode)}</h1>
-      <p>${info.name}</p>
-      <section><h2>${done?'Complete':pending?'In progress':'Ready to compete'}</h2><p>${description[mode]}</p>
-      ${mode==='ranked'?`<div class="battle-bots">${bots.map((bot,i)=>`<button data-profile="${i}" aria-pressed="${i===r.profile}" ${pending?'disabled':''}>${bot.name}<b>${bot.style}</b></button>`).join('')}</div>
-        <p id="bot-note"></p>`:''}
+      <div class="sim-head"><h1>${title(mode)}</h1><span class="sim-eyebrow">${icon('cube')} ${info.name}</span></div>
+      <section><h2>${done?'Set complete':pending?'In progress':mode==='ranked'?'Choose your opponent':'Ready to compete'}</h2><p>${description[mode]}</p>
+      ${mode==='ranked'?`${lineup(r.profile,pending)}<p id="bot-note" aria-live="polite"></p>`:''}
       ${mode==='ghost'?(ghosts.length?`<div class="battle-bots"><button data-target="${ghosts.reduce((min,row)=>Math.min(min,score(row)),Infinity)}" aria-pressed="true">Session PB<b>${Solves.best(ghosts.map(score),1)}</b></button><button data-target="${score(ghosts.at(-1))}" aria-pressed="false">Latest finish<b>${format(ghosts.at(-1))}</b></button></div>`:'<p>Finish a timed solve in this session to unlock a ghost.</p>'):''}
       ${mode==='ghost'&&!ghosts.length?'':`<button id="comp-start" class="primary">${icon('play')}${pending?'Resume · '+(rows.length+1)+' / '+n:done?'Start next '+(mode==='ranked'?'set':'run'):'Start'}</button>`}
-      <button class="comp-back" data-act="page:timer">Free practice</button></section>
+      <button class="comp-back" data-act="free-practice">Free practice</button></section>
       <section><h2>${rows.length} / ${n} ${n===1?'attempt':'attempts'}</h2>
       ${summary(r)}
       ${rows.length?`<table><thead><tr><th>Event</th><th>You</th>${mode==='ranked'?'<th>'+bots[r.profile].name+'</th><th>Points</th>':mode==='ghost'?'<th>Ghost</th>':''}</tr></thead><tbody>
@@ -199,7 +212,7 @@ const Competition = (() => {
       host.querySelectorAll('[data-'+attr+']').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
     }
     if(mode==='ranked'){
-      const note=()=>$('#bot-note').textContent=bots[profile].detail+' Base pace '+duration(pace(done?{size,rating:rating(r)}:r)*1000)+'.';
+      const note=()=>$('#bot-note').textContent=bots[profile].name+' · '+bots[profile].detail;
       note();
       host.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>{profile=+b.dataset.profile;choose('profile',b);note()});
     }
@@ -225,8 +238,9 @@ const Competition = (() => {
   }
   function badge(){
     if(!active)return;
+    $('#battle-badge')?.remove();
     const {mode,n,rows,target,profile}=active;
-    const text=mode==='ghost'?'Ghost · '+duration(target):mode==='ranked'?bots[profile].name:title(mode);
+    const text=mode==='ghost'?'Ghost · '+duration(target):mode==='ranked'?portrait(profile)+bots[profile].name+' · '+bots[profile].pace+'s':title(mode);
     const last=rows.at(-1);
     const result=mode==='ranked'&&last?` · ${['Loss','Tie','Win'][1+Math.sign(delta(last))]} vs ${duration(last.bot)}`:'';
     $('.time-stage').insertAdjacentHTML('afterbegin',`<button id="battle-badge" data-act="competition:${mode}">${text} · ${rows.length+1}/${n} · ${eventInfo(timerEvent).short}${result} · Pause</button>`);
@@ -239,11 +253,14 @@ const Competition = (() => {
     meter.value=Math.min(1,elapsed/Math.max(1,active.target));
     meter.classList.toggle('behind',meter.value===1);
   }
-  function finish(size,attempt){
+  function opponent(){
+    return active?.mode==='ranked' ? {profile:active.profile,pace:pace(active),round:active.rows.length} : null;
+  }
+  function finish(size,attempt,plannedTime){
     if(!active||attempt.source==='Manual')return false;
     const r=active,{id,ms,penalty}=attempt;
     const row={size,id,ms,penalty};
-    if(r.mode==='ranked')row.bot=botTime(r.profile,pace(r),r.rows.length);
+    if(r.mode==='ranked')row.bot=plannedTime ?? botTime(r.profile,pace(r),r.rows.length);
     r.rows.push(row);
     save(r);
     if(r.rows.length===r.n){
@@ -255,9 +272,24 @@ const Competition = (() => {
       navigate('timer');
       return true;
     }
-    $('#battle-badge').remove();
     badge();
     return false;
+  }
+  // Keep the original round order and opponent times if deletion is undone.
+  function removeRankedAttempts(size,attempts){
+    const r=records.get(key({mode:'ranked',size}));
+    if(!r?.rows.length)return;
+    const ids=new Set(attempts.map(row=>row.id));
+    const previous=r.rows;
+    const remaining=previous.filter(row=>!ids.has(row.id));
+    if(remaining.length===previous.length)return;
+    const replace=rows=>{
+      r.rows=rows;
+      save(r);
+      if(active===r)badge();
+    };
+    replace(remaining);
+    return ()=>replace(previous);
   }
   window.addEventListener('solveschange',({detail:{size}})=>{
     if(!size)return;
@@ -269,10 +301,11 @@ const Competition = (() => {
           row.ms=edit.ms;
           row.penalty=edit.penalty;
           save(r);
+          if(active===r&&r.mode==='ranked')badge();
         }
       }
     }
   });
-  return {modes,bots,botTime,show,badge,inspection,race,finish,pause,inProgress:()=>!!active};
+  return {modes,bots,botTime,lineup,portrait,opponent,show,badge,inspection,race,finish,pause,removeRankedAttempts,inProgress:()=>!!active};
 })();
 

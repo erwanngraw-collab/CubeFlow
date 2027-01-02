@@ -22,5 +22,5 @@ with sync_playwright() as p:
  c('#comp-start')
  assert t.evaluate('Competition.inProgress()')
  t.evaluate("navigate('competition','ranked')")
- assert t.locator('[data-profile]').count()==3
+ assert t.locator('[data-profile]').count()==5
  assert not errors,errors
