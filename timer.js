@@ -101,7 +101,10 @@ const Timer = (() => {
     h.textContent = v;
     if (v.includes('space')) h.innerHTML = v.replace('space', '<kbd>Space</kbd>');
   }
-  const useInspection = () => (db.inspect || Competition.inspection() || simulation()) && !eventInfo(timerEvent).blind;
+  const inspectionPreference = () => db.inspect ?? (page === 'competition'
+    ? statsPanel === 'sim'
+    : Competition.inspection() || simulation());
+  const useInspection = () => !eventInfo(timerEvent).blind && inspectionPreference();
   function message() {
     if (!scramble) return 'Preparing scramble…';
     if (wire())
@@ -229,7 +232,7 @@ const Timer = (() => {
     const tools = fold(
       'tools',
       icon('filter') + 'Tools',
-      `<button data-t="inspect" ${info.blind || Competition.inspection() || simulation() ? 'disabled' : ''} aria-pressed="${!!useInspection()}">${icon('timer')} Inspection <i></i></button>
+      `<button data-t="inspect" ${info.blind ? 'disabled' : ''} aria-pressed="${!!useInspection()}">${icon('timer')} Inspection <i></i></button>
       ${canSplit() ? `<button data-t="cfop" ${multiphase() ? 'disabled' : ''} aria-pressed="${!!splitting()}">${icon('layers')}CFOP splits <i></i></button>` : ''}
       <button data-t="custom" ${Competition.inProgress()?'disabled':''}>${icon('shuffle')}Custom scramble</button>
       <button data-t="manual">${icon('enter')}Manual entry</button><button data-act="settings">${icon('settings')}Timer settings</button>`,
@@ -777,7 +780,7 @@ const Timer = (() => {
       update();
     }
     if (k === 'inspect') {
-      db.inspect = !db.inspect;
+      db.inspect = !inspectionPreference();
       persist();
       button.setAttribute('aria-pressed', String(useInspection()));
       hint(message());
@@ -874,5 +877,5 @@ const Timer = (() => {
     }
   });
   window.addEventListener('solveschange', update);
-  return { mount, leave, pauseDevice };
+  return { mount, leave, pauseDevice, inspectionPreference };
 })();

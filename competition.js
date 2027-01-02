@@ -174,7 +174,7 @@ const Competition = (() => {
         <section class="sim-quick">
           <div class="sim-eyebrow">${icon('cube')} ${info.short} · Quick round</div>
           <h2>${done?'Round complete':pending?'Attempt '+(rows.length+1)+' of '+n:n===5?'Average of 5':'Mean of 3'}</h2>
-          <p>${info.blind?'No inspection':'15s inspection · +2 at 15s · DNF at 17s'}</p>
+          <p>${info.blind || !Timer.inspectionPreference() ? 'No inspection' : '15s inspection · +2 at 15s · DNF at 17s'}</p>
           <ol style="--attempts:${n}" aria-label="Round attempts">${attempts}</ol>
           <div class="sim-actions"><button id="comp-start" class="primary">${icon('play')}${pending?'Resume round':done?'Next round':'Start round'}</button>
           <span>${done?eventAverage(size)+' <strong>'+avg(rows,n)+'</strong>':rows.length+' of '+n+' completed'}</span></div>

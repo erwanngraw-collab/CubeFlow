@@ -813,7 +813,7 @@ async function action(a, el) {
 <button type="button" id="hold-less" aria-label="Decrease hold time">−</button>
 <select id="delay">${Array.from({length:61},(_,i)=>i*50).map(n=>`<option value="${n}" ${n===(db.hold??300)?'selected':''}>${n ? (n/1000).toFixed(2)+' s' : 'Instant'}</option>`).join('')}</select>
 <button type="button" id="hold-more" aria-label="Increase hold time">+</button></div></div><label>Precision<select id="places"><option value="2">0.00</option><option value="3" ${db.places === 3 ? 'selected' : ''}>0.000</option></select></label></div>
-<label><input type="checkbox" id="inspect" ${db.inspect ? 'checked' : ''}> 15-second inspection (except blindfolded)</label><label><input type="checkbox" id="signals" ${db.signals !== false ? 'checked' : ''}> Inspection sounds at 8 and 12 seconds</label><div id="timer-audio"></div><label><input type="checkbox" id="blind" ${db.blind ? 'checked' : ''}> Hide time while solving</label>
+<label><input type="checkbox" id="inspect" ${Timer.inspectionPreference() ? 'checked' : ''}> 15-second inspection (except blindfolded)</label><label><input type="checkbox" id="signals" ${db.signals !== false ? 'checked' : ''}> Inspection sounds at 8 and 12 seconds</label><div id="timer-audio"></div><label><input type="checkbox" id="blind" ${db.blind ? 'checked' : ''}> Hide time while solving</label>
 <label><input type="checkbox" id="cfop-mode" ${db.cfop ? 'checked' : ''}> CFOP splits · 3×3 and One-Handed</label>
 <p>Keyboard or touch only. Press Space or tap after Cross, F2L, OLL and PLL. The fourth press stops the timer.</p>
 </div><div class="l-options"><h2>Algorithm settings</h2><label>Library view<select id="layout">${options(['grid', 'list'], db.layout)}</select></label><label>Default practice mode<select id="mode">${options(['Execution', 'Recognition'], db.mode)}</select></label><label><input type="checkbox" id="moves" ${db.hide ? 'checked' : ''}> Hide moves on cards</label><p>Your ${eventInfo(puzzle).short} progress and preferences are stored separately in this browser.</p></div><div class="save-line"><button data-act="prefs" class="primary">Save settings</button> <button class="link" style="margin:12px" data-act="export">Export learning data</button></div>`,
@@ -880,6 +880,7 @@ async function action(a, el) {
       persist();
       modal.close();
       if (page === 'timer') navigate('timer');
+      if (page === 'competition' && statsPanel === 'sim') Competition.show('sim');
       if (page === 'library') cards();
       if (page === 'saved') saved();
       if (page === 'trainer' && !session) configure();
