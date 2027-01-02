@@ -865,7 +865,9 @@ async function action(a, el) {
       practiceAction(key, value);
   }
 }
+let logoClicks = 0;
 document.addEventListener('click', (e) => {
+  if (!e.target.closest('.brand')) logoClicks = 0;
   const b = e.target.closest('[data-act]');
   if (b) return action(b.dataset.act, b);
   if (e.target.closest('.case-alternatives')) return;
@@ -874,7 +876,12 @@ document.addEventListener('click', (e) => {
 });
 $('.brand').onclick = (e) => {
   e.preventDefault();
-  navigate('timer');
+  logoClicks++;
+  if (logoClicks === 1) navigate('timer');
+  if (logoClicks === 5) {
+    logoClicks = 0;
+    dialog('CubeFlow OGs', '<p class="eyebrow">Here from the start</p><ul><li><strong>Cobzz</strong></li></ul>');
+  }
 };
 modal.onclick = (e) => {
   if (e.target === modal && !modal.matches(':hover')) modal.close();
