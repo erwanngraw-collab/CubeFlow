@@ -13,6 +13,7 @@ window.SessionUI = (() => {
         pyram:'M12 2L1 21h22ZM6.5 11.5h11L12 21Z',
         minx:'M12 2L2 9l4 12h12l4-12ZM12 2v10L2 9m10 3 10-3m-10 3-6 9m6-9 6 9',
         skewb:'M2 2h20v20H2ZM12 2l10 10-10 10L2 12Z',
+        fto:'M12 1L22 8V16L12 23L2 16V8ZM2 8H22L12 23ZM2 16H22L12 1Z',
         sq1:'M2 2h20v20H2ZM2 2l20 20M22 2 2 22M9 2l6 20M2 15l20-6'
       };
       return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${glyph[id]}"/></svg>`;
@@ -22,7 +23,7 @@ window.SessionUI = (() => {
       ${blind?'<rect x="0" y="30%" width="100%" height="40%" rx="4" fill="#171627" stroke="currentColor"/>':''}
       ${id==='333oh'?'<path d="M0 0h30v30Z" fill="#151427" opacity=".72"/>':''}</svg>`;
   }
-  function open({size,entries,select,save,backup,startComp}){
+  function open({size,entries,select,save,remove,backup,startComp}){
     const d=document.createElement('dialog');
     d.className='session-sheet';
     d.setAttribute('aria-labelledby','ss-title');
@@ -67,7 +68,7 @@ window.SessionUI = (() => {
       view('Sessions',`<div class="ss-actions"><button type="button" id="ss-export" title="Export solve history as JSON">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M4 15v6h16v-6M12 3v13m-5-5 5 5 5-5"/></svg>Export</button>
         <button type="button" class="ss-primary" id="ss-new">+ New session</button></div>
-        ${cards(true)}${cards(false)}`);
+        ${entries.length?cards(true)+cards(false):'<p>Create a session or record a solve to get started.</p>'}`);
       q('#ss-export').onclick=()=>backup();
       q('#ss-new').onclick=picker;
       d.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>complete(select(entries[b.dataset.open])));
@@ -100,7 +101,15 @@ window.SessionUI = (() => {
           </div>
           <label class="ss-line">Pin session<input type="checkbox" name="pinned" role="switch" ${entry?.pinned?'checked':''}></label>
           <button class="ss-primary" type="submit">${entry?'Save changes':'Create session'}</button>
-        </form>`,entry?list:picker);
+        </form>${entry?'<button type="button" class="ss-delete">Delete session</button>':''}`,entry?list:picker);
+      if(entry)q('.ss-delete').onclick=()=>{
+        view('Delete session?',`
+          <p class="ss-warning">Permanently delete <strong>${clean(entry.name)}</strong> (${eventInfo(entry.size).short}) and its ${entry.count} solve${entry.count===1?'':'s'}? This cannot be undone.</p>
+          <div class="ss-actions"><button type="button" id="ss-cancel">Cancel</button>
+          <button type="button" class="ss-delete">Delete session</button></div>`);
+        q('#ss-cancel').onclick=()=>form(kind,entry);
+        q('.ss-delete').onclick=()=>complete(remove(entry));
+      };
       function choose(id){
         chosen=eventInfo(id).id;
         q('#ss-symbol').innerHTML=face(chosen);

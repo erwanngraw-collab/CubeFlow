@@ -10,9 +10,27 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
   const get = size => db[size].groups.find(g=>g.id===db[size].current);
   const name = size => get(size).name;
   const rows = size => get(size).rows.map(r=>({...r}));
-  function session(size,group=get(size)){
+  let todayOnly=false;
+  function visibleRows(size){
+    const all=rows(size);
+    if(!todayOnly)return all;
+    const start=new Date();
+    start.setHours(0,0,0,0);
+    const end=new Date(start);
+    end.setDate(end.getDate()+1);
+    return all.filter(r=>r.date>=start.getTime()&&r.date<end.getTime());
+  }
+  function toggleToday(){
+    todayOnly=!todayOnly;
+    if(page==='history')history(timerEvent);
+    toast(todayOnly?'Today only · Press T to show all solves':'All session solves');
+  }
+  function session(size,group=get(size),includeRound=false){
     const {id,name,kind='standard',target=0,pinned=false}=group;
-    return {size,id,name,kind,target,pinned,count:group.rows.length,current:group===get(size)};
+    const count=group.rows.length;
+    const end=count-count%5;
+    const lastRound=includeRound&&kind==='sim'&&end ? Rounds.result(group.rows.slice(end-5,end),target) : null;
+    return {size,id,name,kind,target,pinned,count,current:group===get(size),lastRound};
   }
   function findAttempt(size,id){
     for(const group of db[size]?.groups ?? []){
@@ -89,11 +107,14 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     if(section)history(eventInfo(section.dataset.size).id,Number(section.dataset.offset));
     window.dispatchEvent(new CustomEvent('solveschange',{detail:{size,saved:!dirty}}));
   }
-  function save(size){
+  if(last&&!locked)SolveArchive.write(last);
+  function save(size,reason){
     try{
       if(locked||localStorage.getItem(key)!==last)throw Error('Another tab has changed the data.');
       const json=JSON.stringify(db);
       localStorage.setItem(key,json);
+      if(reason)SolveArchive.write(last,reason);
+      SolveArchive.write(json);
       last=json;dirty=false;
     }catch{dirty=true}
     refresh(size);
@@ -243,9 +264,9 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     };
   }
   function deleteLatest(size){
-    const g=get(size);
-    if(g.rows.length)removeSolve(size,g,g.rows.at(-1));
-    else toast('No solves in this session');
+    const last=visibleRows(size).at(-1);
+    if(last)deleteById(size,last.id);
+    else toast(todayOnly?'No solves today':'No solves in this session');
   }
   function deleteById(size,id){
     const g=get(size), target=g.rows.find(r=>r.id===id);
@@ -291,10 +312,12 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
         undo.close();
       };
   }
+  const placeholder = g => g.id==='default' && g.name==='Session 1' && !g.pinned &&
+    !g.rows.length && (g.kind??'standard')==='standard';
   function entries(size){
     return [size,...eventIds.filter(n=>n!==size)].flatMap(n=>db[n].groups
-      .filter(g=>n===size||g.rows.length||g.id!=='default'||g.pinned||g.name!=='Session 1')
-      .map(g=>session(n,g)));
+      .filter(g=>!placeholder(g))
+      .map(g=>session(n,g,true)));
   }
   function activate(entry){
     const {size,id}=entry;
@@ -314,20 +337,33 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
       return;
     }
     SessionUI.open({size,startComp,entries:entries(size),select:activate,backup,
+      remove({size:n,id,name,count}){
+        const data=db[n], group=data.groups.find(g=>g.id===id);
+        if(!group||group.name!==name||group.rows.length!==count)
+          return 'Session changed. Reopen Sessions to review it.';
+        data.groups=data.groups.filter(g=>g!==group&&!placeholder(g));
+        if(!data.groups.length)data.groups=fresh().groups;
+        if(!data.groups.some(g=>g.id===data.current))data.current=data.groups[0].id;
+        Battle.removeAttempts(n,group.rows);
+        save(n,'session deletion');
+        navigate(page,page==='statistics'?statsPanel:'');
+      },
       save({size:n,id,name,kind,pinned,target}){
         const groups=db[n].groups;
-        if(groups.some(g=>g.id!==id&&g.name.toLowerCase()===name.toLowerCase()))
+        if(groups.some(g=>g.id!==id&&!placeholder(g)&&g.name.toLowerCase()===name.toLowerCase()))
           return 'That name is already in use for this event.';
         if(id){
           const g=groups.find(g=>g.id===id);
           if(!g)return 'Session no longer available.';
           Object.assign(g,{name,pinned,target});
+          db[n].groups=groups.filter(other=>other===g||!placeholder(other));
+          if(!get(n))db[n].current=id;
           save(n);
           if(page==='competition')Competition.show('sim');
           return;
         }
         const g={id:uid(),name,kind,pinned,target,rows:[]};
-        groups.push(g);
+        db[n].groups=[...groups.filter(other=>!placeholder(other)),g];
         return activate({size:n,id:g.id});
       }
     });
@@ -344,9 +380,51 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
       const safe=typeof v==='string'&&/^\s*[=+@-]/.test(raw)?"'"+raw:raw;
       return '"'+safe.replace(/"/g,'""')+'"';
     };
-    const data=get(size).rows.map(r=>[eventInfo(size).name,name(size),new Date(r.date).toISOString(),r.ms,r.penalty===-1?'DNF':r.penalty,format(r),r.scramble,r.source,r.comment,...(r.splits || ['','','',''])]);
+    const data=visibleRows(size).map(r=>[eventInfo(size).name,name(size),new Date(r.date).toISOString(),r.ms,r.penalty===-1?'DNF':r.penalty,format(r),r.scramble,r.source,r.comment,...(r.splits || ['','','',''])]);
     data.unshift(['Event','Session','Date UTC','Raw ms','Penalty ms','Result','Scramble','Input','Comment',...cfopSteps.map(s=>s+' ms')]);
     download('cubeflow-'+eventInfo(size).short.replace('×','x')+'.csv','text/csv;charset=utf-8','\uFEFF'+data.map(a=>a.map(cell).join(',')).join('\r\n'));
+  }
+  function replaceHistory(next,size,reason){
+    const json=JSON.stringify(next);
+    if(localStorage.getItem(key)!==last)throw Error('Changed');
+    localStorage.setItem(key,json);
+    if(!locked)SolveArchive.write(JSON.stringify(db),reason);
+    SolveArchive.write(json);
+    last=json;db=next;dirty=locked=false;
+    refresh(size);
+  }
+  function importSessions(sessions,size){
+    if(locked||dirty)return 'Resolve the storage warning before importing.';
+    const next=structuredClone(db), known=new Map();
+    const identity=r=>JSON.stringify([r.date,r.ms,r.scramble]);
+    let added=0,duplicates=0;
+    for(const s of sessions){
+      const data=next[s.size];
+      if(!known.has(s.size))known.set(s.size,new Set(data.groups.flatMap(g=>g.rows.map(identity))));
+      const seen=known.get(s.size);
+      const rows=[];
+      for(const attempt of s.rows){
+        const signature=identity(attempt);
+        if(seen.has(signature)){duplicates++;continue}
+        seen.add(signature);
+        rows.push({...attempt,id:uid()});
+      }
+      if(!rows.length)continue;
+      let name=s.name;
+      for(let i=2;data.groups.some(g=>!placeholder(g)&&g.name.toLowerCase()===name.toLowerCase());i++){
+        const suffix=' ('+i+')';
+        name=s.name.slice(0,48-suffix.length)+suffix;
+      }
+      const id=uid();
+      data.groups=data.groups.filter(g=>!placeholder(g));
+      if(!data.groups.some(g=>g.id===data.current))data.current=id;
+      data.groups.push({id,name,kind:'standard',rows});
+      added+=rows.length;
+    }
+    if(!added)return 'All selected solves are already in CubeFlow.';
+    try{replaceHistory(next,size,'csTimer import')}
+    catch{return 'Could not save the import. Check browser storage and other open tabs.'}
+    toast(added+' solves imported · '+duplicates+' duplicates skipped');
   }
   async function restore(file,size){
     if(!file)return;
@@ -359,10 +437,8 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
       d.querySelector('[data-sv=backup]').onclick=backup;
       d.querySelector('[data-sv=restore]').onclick=()=>{
         try{
-          const json=JSON.stringify(next);
-          if(localStorage.getItem(key)!==last)throw Error('Changed');
-          localStorage.setItem(key,json);
-          last=json;db=next;dirty=locked=false;d.close();refresh(size);
+          replaceHistory(next,size,'restore');
+          d.close();
         }catch{d.querySelector('[role=alert]').textContent='Could not save the backup. Current sessions are unchanged. Check storage and other tabs.'}
       };
     }catch{
@@ -394,41 +470,71 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     <svg role="img" aria-label="Recent solve times in chronological order" viewBox="0 0 ${width} 118" preserveAspectRatio="none"><path d="M0 13H${width}M0 59H${width}M0 105H${width}" stroke="#353940"/><path d="${path}" fill="none" stroke="#c8b4ffa0" stroke-width="2"/>${dots.join('')}</svg></div></section>`;
   }
   const targets=Object.fromEntries(eventIds.map(id=>[id,id===2?5:10]));
+  let historySort='newest';
+  const sortLabels={
+    newest:'Date · Newest first', oldest:'Date · Oldest first',
+    fastest:'Time · Fastest first', slowest:'Time · Slowest first'
+  };
   function history(size,offset=0){
     const sim=get(size).kind==='sim';
     const count=sim?5:eventInfo(size).count;
-    const list=get(size).rows,n=list.length,times=list.map(score);
+    const list=visibleRows(size),n=list.length,times=list.map(score);
     const ok=times.filter(Number.isFinite),mean=ok.length?duration(ok.reduce((a,b)=>a+b,0)/ok.length):'—';
     const block=(label,value,sub)=>`<div class="sv-stat"><small>${label}</small><strong>${value}</strong><small>${sub}</small></div>`;
     const summary=block('Attempts',n,(n-ok.length)+' DNF')+block('Best single',ok.length?duration(ok.reduce((a,b)=>Math.min(a,b))):'—','Mean '+mean)+
       (sim?[]:[count,12,100]).map(k=>block('Current '+(k===3?'Mo':'Ao')+k,avg(list,k),'Best '+best(times,k))).join('');
     const pageSize=20;
     offset=Math.max(0,Math.min(offset,Math.floor((n-1)/pageSize)*pageSize));
-    const body=list.slice(Math.max(0,n-offset-pageSize),n-offset).reverse().map((r,i)=>`
-      <tr><td>${n-offset-i}</td><td>${clean(dateLabel(r.date))}</td>
-      <td><button data-sv="edit" data-id="${r.id}" class="${r.penalty<0?'sv-dnf':''}" title="Edit solve ${n-offset-i}">${format(r)}</button></td>
-      <td class="sv-medium">${sim&&(n-offset-i)%5 ? "—" : avg(list.slice(Math.max(0,n-offset-i-count),n-offset-i),count)}</td>
+    // Sort display positions only, keeping each rolling average with its original solve.
+    const order=list.map((_,i)=>i).sort((a,b)=>{
+      const recent=list[b].date-list[a].date || b-a;
+      if(historySort==='newest')return recent;
+      if(historySort==='oldest')return -recent;
+      if(times[a]===times[b])return recent;
+      if(times[a]===Infinity)return 1;
+      if(times[b]===Infinity)return -1;
+      return historySort==='fastest'?times[a]-times[b]:times[b]-times[a];
+    });
+    const body=order.slice(offset,offset+pageSize).map(i=>{
+      const r=list[i],number=i+1;
+      return `
+      <tr><td>${number}</td><td>${clean(dateLabel(r.date))}</td>
+      <td><button data-sv="edit" data-id="${r.id}" class="${r.penalty<0?'sv-dnf':''}" title="Edit solve ${number}">${format(r)}</button></td>
+      <td class="sv-medium">${sim&&number%5 ? "—" : avg(list.slice(Math.max(0,number-count),number),count)}</td>
       <td class="sv-wide">${clean(r.source)}</td>
-      <td class="sv-wide sv-preview">${clean(r.scramble)}${r.comment?'<br><small>'+clean(r.comment)+'</small>':''}</td></tr>`).join('');
+      <td class="sv-wide sv-preview">${clean(r.scramble)}${r.comment?'<br><small>'+clean(r.comment)+'</small>':''}</td></tr>`;
+    }).join('');
     const host=document.getElementById('main')||document.querySelector('main');
     host.innerHTML=`<section id="sv-history" class="sv" data-size="${size}" data-offset="${offset}">
-      <div class="sv-flex"><h1>Solve history</h1><div class="sv-controls"><button class="sv-btn" data-act="page:statistics">Statistics</button>${button('sessions','Manage sessions','sv-yes')}</div></div>
+      <div class="sv-flex"><h1>Solve history${todayOnly?' · Today':''}</h1><div class="sv-controls"><button class="sv-btn" data-act="page:statistics">Statistics</button>${button('sessions','Manage sessions','sv-yes')}</div></div>
       <div class="sv-sub"><strong class="sv-lime">${eventInfo(size).name}</strong> &nbsp; / &nbsp; ${clean(name(size))}</div>
       <div class="sv-stats" ${sim?'style="grid-template-columns:1fr 1fr"':''}>${summary}</div>
-      ${Rounds.html(size)}
+      ${todayOnly?'':Rounds.html(size)}
       <section class="sv-panel sv-flex sv-target" ${sim?'style="display:none"':''}>
         <label>Sub-<select aria-label="Target seconds">${[3,5,8,10,12,15,20,25,30,45,60,90,120].map(t=>`<option ${targets[size]===t?'selected':''}>${t}</option>`).join('')}</select> seconds</label>
         <output></output>
       </section>${graph(list)}
-      <section class="sv-panel"><div class="sv-flex"><h2>Session solves</h2>${n?button('csv','Export CSV'):''}</div>
+      <section class="sv-panel"><div class="sv-flex"><h2>Session solves</h2>
+        ${n?`<div class="sv-controls"><label class="sv-sort">Sort by
+          <select id="solve-sort">${Object.entries(sortLabels).map(([key,label])=>
+            `<option value="${key}" ${key===historySort?'selected':''}>${label}</option>`).join('')}</select>
+        </label>${button('csv','Export CSV')}</div>`:''}</div>
       ${n?`<p>Select a time to review the scramble, add a penalty or edit a comment.</p>
       <table class="sv-data"><thead><tr><th style="width:10%">#</th><th>Date</th><th>Time</th><th class="sv-medium">${sim?"Round Ao5":eventAverage(size)}</th><th class="sv-wide">Input</th><th class="sv-wide" style="width:35%">Scramble</th></tr></thead><tbody>${body}</tbody></table>
-      <div class="sv-flex sv-pager"><small>${offset+1}–${Math.min(n,offset+pageSize)} of ${n}</small><div class="sv-controls">${offset?button('prev','Newer'):''}${offset+pageSize<n?button('next','Older'):''}</div></div>`:
-      '<p class="sv-empty">No solves in this session yet. Finish a solve in the timer to see it here.</p>'}</section>
-      <div class="sv-flex sv-sub"><p>Backups include solve sessions for all events.</p><div class="sv-controls">${button('backup','Back up JSON')}${button('import','Restore JSON')}<input type="file" hidden accept="application/json,.json" aria-label="Choose backup"></div></div>
+      <div class="sv-flex sv-pager"><small>${offset+1}–${Math.min(n,offset+pageSize)} of ${n}</small><div class="sv-controls">${offset?button('prev','Previous'):''}${offset+pageSize<n?button('next','Next'):''}</div></div>`:
+      `<p class="sv-empty">${todayOnly?'No solves today. Press T to show all solves.':'No solves in this session yet. Finish a solve in the timer to see it here.'}</p>`}</section>
+      <div class="sv-flex sv-sub"><p>Backups include solve sessions for all events.</p><div class="sv-controls">${button('backup','Back up JSON')}${button('import','Restore JSON')}${button('archive','Automatic backups')}${button('cstimer','Import csTimer')}
+      <input type="file" hidden accept="application/json,.json" aria-label="Choose backup">
+      <input type="file" hidden id="cs-file" accept=".txt,.json" aria-label="Choose csTimer export"></div></div>
       </section>`;
     const root=host.querySelector('#sv-history'),input=root.querySelector('input');
     const target=root.querySelector('.sv-target select');
+    const sort=root.querySelector('#solve-sort');
+    if(sort)sort.onchange=()=>{
+      historySort=sort.value;
+      history(size);
+      document.getElementById('solve-sort').focus({preventScroll:true});
+    };
     target.onchange=()=>{
       const limit=targets[size]=Number(target.value);
       let hits=0,streak=0,longest=0;
@@ -442,6 +548,8 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     };
     target.onchange();
     input.onchange=()=>{restore(input.files[0],size);input.value=''};
+    const csFile=root.querySelector('#cs-file');
+    csFile.onchange=()=>{CsImport.preview(csFile.files[0],row,items=>importSessions(items,size));csFile.value=''};
     root.onclick=e=>{
       const b=e.target.closest('[data-sv]');if(!b)return;
       switch(b.dataset.sv){
@@ -449,6 +557,8 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
         case 'sessions':sessions(size);break;
         case 'backup':backup();break;
         case 'import':input.click();break;
+        case 'archive':SolveArchive.show(file=>restore(file,size),download);break;
+        case 'cstimer':csFile.click();break;
         case 'csv':csv(size);break;
         case 'prev':history(size,offset-pageSize);break;
         case 'next':history(size,offset+pageSize);break;
@@ -476,5 +586,5 @@ const cfopSteps = ['Cross','F2L','OLL','PLL'];
     }
     save(size);
   }
-  window.Solves={session,entries,activate,collection,changeCube,clean,dialog,duration,best,score,deleteLatest,deleteById,swipedLeft,togglePenalty,rows,findAttempt,add,edit,sessions,name,history,format,avg};
+  window.Solves={visibleRows,toggleToday,get todayOnly(){return todayOnly},session,entries,activate,collection,changeCube,clean,dialog,duration,best,score,deleteLatest,deleteById,swipedLeft,togglePenalty,rows,findAttempt,add,edit,sessions,name,history,format,avg};
 })();

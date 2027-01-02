@@ -4,7 +4,7 @@
 }
 .cr-panel .cr-target {
   color: var(--lime);
-  background: #c8b4ff14;
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
   border-radius: 9px;
   font-size: 14px;
   padding: 7px 11px;

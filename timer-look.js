@@ -1,6 +1,6 @@
 (() => {
   const key = 'cubeflow.timer-look.v1';
-  const defaults = { font: 'Inter', size: 100, digits: '#ffffff', fraction: '#e1d6ff', animation: 'Rise' };
+  const defaults = { font: 'Inter', size: 100, digits: '#ffffff', fraction: document.documentElement.style.getPropertyValue('--decimal') || '#e1d6ff', animation: 'Rise', glow: true };
   const fonts = {
     Inter: 'Inter, sans-serif',
     Mono: 'Consolas, "Courier New", monospace',
@@ -14,10 +14,12 @@
     Off: null,
   };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let previewColor;
   let prefs = { ...defaults }, draft, display, previous, animation;
   try {
     const stored = JSON.parse(localStorage.getItem(key));
     if (stored) {
+      if (typeof stored.glow === 'boolean') prefs.glow = stored.glow;
       if (Object.hasOwn(fonts, stored.font)) prefs.font = stored.font;
       if (Object.hasOwn(effects, stored.animation)) prefs.animation = stored.animation;
       if (Number.isFinite(stored.size)) prefs.size = Math.min(130, Math.max(60, stored.size));
@@ -32,6 +34,7 @@
     el.style.setProperty('--digits', p.digits);
     el.style.setProperty('--fraction', p.fraction);
     el.dataset.effect = p.animation;
+    el.dataset.glow = p.glow;
   }
   function play(el, effect) {
     animation?.cancel();
@@ -46,6 +49,7 @@
     panel.className = 'timer-look';
     panel.innerHTML = `<legend>Timer digits</legend>
       <div class="look-preview"><div>12<span>.34</span></div></div>
+      <label class="look-glow"><input type="checkbox" name="glow"> Timer glow</label>
       <div class="opt-row">
         <label>Font<select name="font"></select></label>
         <label>Animation<select name="animation"></select></label>
@@ -56,21 +60,31 @@
         <label><input type="color" name="fraction">Decimals</label>
         <button type="button" class="link">Reset digits</button>
       </div>`;
-    host.append(panel);
+    host.querySelector('.cf-wall').before(panel);
     const preview = panel.querySelector('.look-preview div');
     for (const [name, choices] of Object.entries({font: fonts, animation: effects}))
       for (const option of Object.keys(choices)) panel.elements[name].add(new Option(option));
     function refresh() {
-      for (const name of Object.keys(defaults)) panel.elements[name].value = draft[name];
+      for (const name of Object.keys(defaults)) {
+        if (name === 'glow') panel.elements.glow.checked = draft.glow;
+        else panel.elements[name].value = draft[name];
+      }
       panel.querySelector('output').value = draft.size + '%';
       apply(preview, draft);
     }
     panel.oninput = ({target}) => {
-      draft[target.name] = target.name === 'size' ? target.valueAsNumber : target.value;
+      draft[target.name] = target.type === 'checkbox' ? target.checked : target.name === 'size' ? target.valueAsNumber : target.value;
       refresh();
       if (target.name === 'animation') play(preview, draft.animation);
     };
-    panel.querySelector('button').onclick = () => { draft = { ...defaults }; refresh(); };
+    previewColor = fraction => {
+      draft.fraction = fraction;
+      refresh();
+    };
+    panel.querySelector('button').onclick = () => {
+      draft = { ...defaults, fraction: document.documentElement.style.getPropertyValue('--decimal') };
+      refresh();
+    };
     refresh();
   }
   function save() {
@@ -93,5 +107,5 @@
     const phase = document.getElementById('timerApp')?.dataset.phase;
     if (phase === 'idle' || phase === 'inspection') play(display, prefs.animation);
   }
-  window.TimerLook = { settings, save, mount, read };
+  window.TimerLook = { settings, save, mount, read, previewColor: color => previewColor?.(color) };
 })();

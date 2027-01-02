@@ -26,9 +26,9 @@
   pointer-events: none;
   padding: 12px 20px;
   border-radius: 24px;
-  border: 1px solid #c8b4ff88;
+  border: 1px solid color-mix(in srgb, var(--lime) 53%, transparent);
   background: #211939eb;
-  box-shadow: 0 5px 28px #8a57ff44;
+  box-shadow: 0 5px 28px color-mix(in srgb, var(--lime) 27%, transparent);
   backdrop-filter: blur(14px);
   text-align: center;
   color: var(--lime);
@@ -40,35 +40,29 @@
   #timerApp[data-phase="idle"]:has(#sessionPB) #readout {
     animation: record-glow 1.5s ease-out;
   }
-  #sessionPB::before, #sessionPB::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 5px;
-    height: 8px;
-    border-radius: 2px;
-    background: #c8b4ff;
-    box-shadow: -34px -18px #a6ffdb, 42px 20px #ffbbd7,
-      -70px 14px #ffda89, 88px -23px #cebaff, 4px -40px #ffe4aa;
-    animation: record-confetti 1.25s ease-out both;
-  }
-  #sessionPB::after { animation-delay: .1s; animation-name: record-scatter; }
-  @keyframes record-confetti {
-    0% { transform: scale(0); }
-    50% { opacity: 1; transform: translate(-24px,-76px) rotate(24deg); }
-    100% { opacity: 0; transform: translate(-42px,-48px) rotate(43deg); }
-  }
-  @keyframes record-scatter {
-    0% { transform: scale(0); }
-    50% { opacity: 1; transform: translate(24px,-84px) rotate(-33deg); }
-    100% { opacity: 0; transform: translate(42px,-52px) rotate(-54deg); }
-  }
   @keyframes record-glow {
-    30% { text-shadow: 0 0 32px #c8b4ffad; color: #e1d4ff; }
+    30% { text-shadow: 0 0 32px color-mix(in srgb, var(--lime) 68%, transparent); color: var(--soft); }
   }
   @keyframes record-rise {
     0%, 100% { opacity: 0; transform: translateY(12px); }
     9%, 90% { opacity: 1; transform: none; }
   }
+}
+.archive-row {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}
+.archive-row span {flex:1 1 140px;overflow-wrap:anywhere;font-weight:600}
+.archive-row small {display:block;color:var(--muted);margin-top:5px;font-weight:400}
+.archive-row select {max-width:100%;width:auto;margin:0}
+#customMoves {display:block;width:100%;resize:vertical;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font:500 16px/1.6 Inter,sans-serif;margin-top:10px}
+#customMoves:focus {outline:2px solid var(--lime)}
+#customPreview svg {display:block;width:min(100%,240px);margin:16px auto}
+#customForm .primary {width:100%;margin-top:12px}
+@media(prefers-reduced-motion:no-preference){
+  dialog.sv[open],dialog.session-sheet[open] {animation:cf-enter .2s cubic-bezier(.2,.8,.2,1)}
+  .sim-quick li,.relay-panel li {animation:cf-enter .22s ease-out backwards}
+  .sim-quick li:nth-child(2),.relay-panel li:nth-child(2){animation-delay:35ms}
+  .sim-quick li:nth-child(3),.relay-panel li:nth-child(3){animation-delay:70ms}
+  .sim-quick li:nth-child(4){animation-delay:105ms}
+  .sim-quick li:nth-child(5){animation-delay:140ms}
+  #customPreview svg {animation:cf-enter .18s ease-out}
+  @keyframes cf-enter {from{opacity:0;transform:translateY(7px) scale(.985)} to{opacity:1;transform:none}}
 }

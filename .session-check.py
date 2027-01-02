@@ -1,0 +1,46 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as p:
+ b=p.chromium.launch(channel='msedge')
+ t=b.new_page()
+ t.set_default_timeout(5000)
+ errors=[]
+ t.on('pageerror',lambda e:errors.append(str(e)))
+ t.on('pageerror',lambda e:print(e))
+ t.goto(Path('Cubeflow.html').resolve().as_uri(),timeout=90000)
+ c=lambda s:t.locator(s+':visible').first.click()
+ c('[data-act="page:timer"]')
+ c('[data-fold=puzzle]')
+ c('[data-act="event:fto"]')
+ print(t.inner_text('#notation'))
+ assert len(t.inner_text('#notation').split())==30
+ def create(name):
+  c('[data-t=sessions]')
+  c('#ss-new')
+  c('[data-kind=standard]')
+  t.fill('input[name=name]',name)
+  c('.session-sheet [type=submit]')
+ create('Custom')
+ assert t.evaluate("Solves.entries('fto').map(g=>g.name)")==['Custom']
+ t.evaluate("Solves.add('fto',{ms:12340,scramble:document.querySelector('#notation').textContent})")
+ create('Second')
+ t.reload(timeout=90000)
+ if not t.locator('[data-t=sessions]:visible').count():c('[data-act="page:timer"]')
+ c('[data-t=sessions]')
+ c('[data-edit="0"]')
+ c('.ss-delete')
+ assert '1 solve' in t.inner_text('.ss-warning')
+ c('#ss-cancel')
+ c('.ss-back')
+ c('[data-edit="1"]')
+ c('.ss-delete')
+ c('.ss-delete')
+ assert t.evaluate("Solves.name('fto')==='Custom' && Solves.rows('fto').length===1")
+ c('[data-t=sessions]')
+ c('[data-edit="0"]')
+ c('.ss-delete')
+ c('.ss-delete')
+ t.reload(timeout=90000)
+ assert t.evaluate("!Solves.entries('fto').length && !Solves.rows('fto').length")
+ assert not errors, errors
+ print('passed')

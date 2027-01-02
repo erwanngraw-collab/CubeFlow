@@ -9,10 +9,10 @@
     .cf-wall .cw-actions{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}
     .cf-wall button{font-size:13px;min-height:32px}
     .cf-wall .cw-choose{background:#292c30;color:#f2f4f6;border:1px solid #41454a;padding:5px 11px;border-radius:8px}
-    .cf-wall .cw-choose:hover{border-color:#c8b4ff}
+    .cf-wall .cw-choose:hover{border-color:var(--lime)}
     .cf-wall .cw-remove{color:#ffa99e}
     .cf-wall .cw-light{font-size:13px;color:#c5c9d0}
-    .cf-wall .cw-light input{min-width:32px;flex:1;width:100%;height:24px;margin:0;accent-color:#c8b4ff}
+    .cf-wall .cw-light input{min-width:32px;flex:1;width:100%;height:24px;margin:0;accent-color:var(--lime)}
     .cf-wall output{min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
     .cf-wall small{font-size:12px;line-height:1.35;color:#a8acb4}
     .cf-wall .cw-error{color:#ffaca2}
@@ -74,7 +74,8 @@
       <small role="status"></small>
       <button type="button" class="cw-dismiss" hidden>Keep previous choice</button>
     </div>`;
-    const get=s=>element.querySelector(s);
+    const wall=element.querySelector('.cf-wall');
+    const get=s=>wall.querySelector(s);
     const file=get('[type=file]'), slider=get('[type=range]'), picker=get('.cw-choose'), remove=get('.cw-remove'), message=get('small');
     const dismiss=get('.cw-dismiss');
     dismiss.onclick=()=>{d.error='';render();};

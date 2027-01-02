@@ -3,8 +3,6 @@ const Training = (() => {
     ['cross','Cross trainer','trainer2'],
     ['pairs','F2L trainer','layers'],
     ['recognize','Recognition challenge','timer'],
-    ['advanced','Advanced algorithms','book'],
-
   ];
   const cube=threeBundle.cube, cases=threeBundle.cases;
   const {clean}=Solves;
@@ -189,64 +187,11 @@ const Training = (() => {
     };
   }
 
-  function advanced(){
-    const corners=bySet('OLL').filter(c=>c.group==='Edges oriented');
-    const libraries=[
-      ['Winter Variation','Insert a connected pair, then orient the last layer. These are two-step solutions.',()=>{
-        const seen=new Set(),list=[['Orientation skip',"R U' R'"]];
-        for(const c of corners)for(const turn of ['','U','U2',"U'"]){
-          const alg=["R U' R'",turn,c.algs[0]].filter(Boolean).join(' ');
-          const s=cube.state(cube.inverse(alg));
-          const pattern=Object.values(s).flat().map(x=>x==='U'?1:0).join('');
-          if(seen.has(pattern))continue;
-          seen.add(pattern);
-          list.push([c.name+' · '+(turn||'No adjustment'),alg]);
-        }
-        return list;
-      }],
-      ['ZBLL practice','Last-layer cases with oriented edges. Practice these two-step solutions using corner orientation followed by PLL.',()=>
-        corners.flatMap(c=>bySet('PLL').map(p=>[c.name+' / '+p.name,c.algs[0]+' '+p.algs[0]]))],
-      ['Back-slot F2L','Practice each pair from the back left or back right. The rotations bring the selected slot to the front.',()=>
-        bySet('F2L').flatMap(c=>[['Back left','y2'],['Back right','y']].map(([slot,turn])=>[slot+' · '+c.name,[turn,c.algs[0],cube.inverse(turn)].join(' ')]))],
-    ];
-    tr('body').innerHTML=field('library','Library',libraries.map(l=>l[0]))+
-      '<p id="tr-about"></p><label>Filter cases<input id="tr-filter" type="search" placeholder="Case name"></label>'+
-      field('entry','Case',[])+'<div id="tr-details"></div>';
-    let entries;
-    function select(){
-      const entry=entries[tr('entry').value];
-      if(!entry){tr('stage').replaceChildren();tr('details').textContent='No matching cases.';return}
-      const alg=entry[1],setup=cube.inverse(alg);
-      tr('details').innerHTML=`<small>Setup · Yellow up · Green front</small><div class="tr-alg">${clean(setup)}</div>
-        <details><summary>Solution · ${parse(alg).length} moves</summary><div class="tr-alg">${clean(alg)}</div></details>
-        <div class="tr-row">${button('copy','Copy solution')}${button('random','Random case',true)}</div>`;
-      tr('copy').onclick=()=>copy(alg);
-      tr('random').onclick=()=>{tr('entry').value=pick([...tr('entry').options]).value;select()};
-      player(setup,alg);
-    }
-    function filter(){
-      const q=tr('filter').value.toLowerCase().trim();
-      tr('entry').innerHTML=entries.map(([name],i)=>name.toLowerCase().includes(q)?`<option value="${i}">${clean(name)}</option>`:'').join('');
-      select();
-    }
-    function load(){
-      const [,about,build]=libraries[tr('library').value];
-      entries=build();
-      tr('about').textContent=entries.length+' cases · '+about;
-      tr('filter').value='';
-      filter();
-    }
-    tr('filter').oninput=filter;
-    tr('library').onchange=load;
-    tr('entry').onchange=select;
-    load();
-  }
-
   function show(mode){
     const [,title]=modes.find(([id])=>id===mode);
     main.innerHTML=`<section id="training"><small>TRAINING &nbsp; / &nbsp; 3×3</small><h1>${title}</h1>
       <div class="tr-layout"><section id="tr-stage"></section><section id="tr-body"></section></div></section>`;
-    ({cross:()=>drill(true),pairs:()=>drill(false),recognize:quiz,advanced})[mode]();
+    ({cross:()=>drill(true),pairs:()=>drill(false),recognize:quiz})[mode]();
   }
   return {show,modes};
 })();

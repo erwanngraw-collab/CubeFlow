@@ -120,11 +120,31 @@ const Timer = (() => {
       : (db.hold === 0 ? (mobile ? 'Tap' : 'Press space') : mobile ? 'Hold here' : 'Hold space') +
           (splitting() ? ' to start CFOP splits' : ' to start');
   }
+  function normalizeScramble(input) {
+    const seq=input.trim().replace(/[’′]/g,"'").replace(/\s+/g,' ');
+    if(!seq||seq.length>5000)return '';
+    const n=eventInfo(timerEvent).size;
+    if(!n){
+      const moves={
+        fto:/^(?:BL|BR|[UDFBLR])'?$/,pyram:/^[RLUBrlub]'?$/,skewb:/^[RLUB]'?$/,
+        minx:/^(?:[RD](?:\+\+|--)|U'?)$/,clock:/^(?:y2|UR|UL|DR|DL|(?:UR|UL|DR|DL|[URDL]|ALL)[0-6][+-])$/
+      };
+      if(timerEvent==='sq1')return /^(?:\s*(?:\/|\(\s*-?[0-6]\s*,\s*-?[0-6]\s*\)))+$/.test(seq)?seq:'';
+      return seq.split(' ').every(m=>moves[timerEvent]?.test(m))?seq:'';
+    }
+    const tokens=seq.replace(/([rufldb])/g,letter=>letter.toUpperCase()+'w').replace(/2'/g,'2').split(' ');
+    for(const move of tokens){
+      const match=/^(?:([2-7]?)([RLUDFB])(w?)|[xyz]|[MES])['2]?$/.exec(move);
+      if(!match||(/[MES]/.test(move)&&n!==3)|| (match[1]&&!match[3]) || (match[3]&&Number(match[1]||2)>n))return '';
+    }
+    return tokens.join(' ');
+  }
   function net(seq) {
     const n = eventInfo(timerEvent).size;
     if (!n) return `<p class="event-note">${eventNotes[timerEvent]}</p>`;
-    const faces = timerEvent === 2 ? twoBundle.cube.state(seq)
-      : timerEvent === 3 || timerEvent === '333oh' ? threeBundle.cube.state(seq) : cubeNetState(seq,n),
+    const normalized=normalizeScramble(seq);
+    if(!normalized)return '<p class="event-note">No preview for this notation.</p>';
+    const faces = cubeNetState(normalized,n),
       colors = { U: '#f5f5f5', R: '#ff534c', L: '#ff992e', F: '#34cc82', B: '#498fff', D: '#ffda38' };
     let cells = '';
     for (const [face, x, y] of [
@@ -164,7 +184,7 @@ const Timer = (() => {
     $('#net').replaceChildren();
     hint(message());
     try {
-      const seq = Competition.fixed() || await eventScramble(timerEvent);
+      const seq = await eventScramble(timerEvent);
       if (id === ticket && shown()) {
         if (list) {
           list.items.splice(list.index + 1, Infinity, seq);
@@ -209,6 +229,7 @@ const Timer = (() => {
       icon('filter') + 'Tools',
       `<button data-t="inspect" ${info.blind || Competition.inspection() || simulation() ? 'disabled' : ''} aria-pressed="${!!useInspection()}">${icon('timer')} Inspection <i></i></button>
       ${canSplit() ? `<button data-t="cfop" ${multiphase() ? 'disabled' : ''} aria-pressed="${!!splitting()}">${icon('layers')}CFOP splits <i></i></button>` : ''}
+      <button data-t="custom" ${Competition.inProgress()?'disabled':''}>${icon('shuffle')}Custom scramble</button>
       <button data-t="manual">${icon('enter')}Manual entry</button><button data-act="settings">${icon('settings')}Timer settings</button>`,
       'up',
     );
@@ -284,8 +305,7 @@ const Timer = (() => {
     TimerLook.mount();
     if (!simulation()) TimerRecords.mount();
     update();
-    if (Competition.fixed()) showScramble(Competition.fixed());
-    else if (!Competition.inProgress() && cache[sessionKey()]) showScramble(cache[sessionKey()]);
+    if (!Competition.inProgress() && cache[sessionKey()]) showScramble(cache[sessionKey()]);
     else fresh();
   }
   function roundStats(list) {
@@ -307,7 +327,7 @@ const Timer = (() => {
       (delta ? `<strong class="${change < 0 ? 'faster' : change > 0 ? 'slower' : ''}" aria-label="Change from previous solve">${delta}</strong>` : '') +
       (sim ? '' : `<div>Ao5 <b>${Solves.avg(list,5)}</b> <i></i> Ao12 <b>${Solves.avg(list,12)}</b></div>`);
     const panel = $('#focusFive');
-    panel.innerHTML = `<div class="focus-summary"><b>${finishes.length} / ${list.length} solved</b>Mean ${mean}</div>
+    panel.innerHTML = `<div class="focus-summary"><b>${Solves.todayOnly ? 'Today · ' : ''}${finishes.length} / ${list.length} solved</b>Mean ${mean}</div>
       <div class="focus-columns"><span>#</span><span>Time</span><span>Ao5</span><span>${sim ? 'Round' : 'Ao12'}</span></div>
       <div class="focus-list">${list.length ? '' : 'No solves yet'}</div>`;
     const rows = panel.querySelector('.focus-list');
@@ -331,9 +351,9 @@ const Timer = (() => {
   function update() {
     if (!shown()) return;
     const count = eventInfo(timerEvent).count;
-    const list = Solves.rows(timerEvent),
+    const list = Solves.visibleRows(timerEvent),
       last = list.at(-1);
-    $('#sessionName').textContent = Solves.name(timerEvent);
+    $('#sessionName').textContent = (Solves.todayOnly ? 'Today · ' : '') + Solves.name(timerEvent);
     $('#total').textContent = list.length + ' solve' + (list.length === 1 ? '' : 's');
     $('#latest').innerHTML = list.length
       ? list
@@ -350,7 +370,7 @@ const Timer = (() => {
       (a, x) => (x.penalty < 0 ? a : !a || x.ms + x.penalty < a.ms + a.penalty ? x : a),
       null,
     );
-    const round = simulation() ? roundStats(list) : null;
+    const round = simulation() ? roundStats(Solves.rows(timerEvent)) : null;
     $('#sessionRound').innerHTML = round ? `
       <strong>Round ${round.completed+1} · ${round.attempt}/5</strong>
       <span>Target <b>${round.target}</b></span>
@@ -394,16 +414,16 @@ const Timer = (() => {
     if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches)
       el.animate(
         [
-          { opacity: 0.25, transform: 'translateY(6px)' },
+          { opacity: 0.55, transform: 'translateY(5px) scale(.985)' },
           { opacity: 1, transform: 'none' },
         ],
-        { duration: 300, easing: 'ease-out' },
+        { duration: 220, easing: 'cubic-bezier(.2,.8,.25,1)' },
       );
   }
   function fullscreen(on, native = true) {
     closeFolds();
     document.body.classList.toggle('focus-timer', on);
-    if (on) fullscreenStats(Solves.rows(timerEvent));
+    if (on) fullscreenStats(Solves.visibleRows(timerEvent));
     document.querySelector('header').inert = on || busy();
     const expand = $('[data-t="expand"]');
     if (expand) {
@@ -549,7 +569,6 @@ const Timer = (() => {
     const used = scramble;
     phase('idle');
     if (!Competition.inProgress()) cache[sessionKey()] = '';
-    if (!Competition.canRecord()) return;
     const attempt = Solves.add(timerEvent, {
       ms: Math.max(0, Math.floor(ms)),
       scramble: used,
@@ -561,6 +580,7 @@ const Timer = (() => {
     if (!simulation()) TimerRecords.finish(timerEvent, attempt);
     update();
     Battle.finish(timerEvent, attempt);
+    animate($('#readout'));
     animate($('#latest button'));
     animate($('#focusFive button'));
     if (Competition.finish(timerEvent, attempt)) return;
@@ -680,6 +700,37 @@ const Timer = (() => {
     );
   }
 
+  function customScramble(){
+    if(Competition.inProgress())return;
+    const info=eventInfo(timerEvent);
+    dialog('Custom scramble',`<form id="customForm">
+      <label>${info.name}<textarea id="customMoves" autofocus required maxlength="5000" rows="4" spellcheck="false" placeholder="Paste or enter moves"></textarea></label>
+      <p>${info.size?'Separate moves with spaces. Use a prime for counterclockwise turns.':eventNotes[timerEvent]}</p>
+      <div id="customPreview" aria-live="polite"></div>
+      <button class="primary">Use scramble</button></form>`);
+    const input=$('#customMoves'),preview=$('#customPreview');
+    input.oninput=()=>{
+      input.setCustomValidity('');
+      const moves=normalizeScramble(input.value);
+      preview.innerHTML=moves&&info.size?net(moves):'';
+    };
+    $('#customForm').onsubmit=e=>{
+      e.preventDefault();
+      const moves=normalizeScramble(input.value);
+      if(!moves){
+        input.setCustomValidity('Check the moves and spacing for '+info.short+'.');
+        input.reportValidity();
+        return;
+      }
+      ticket++;
+      const list=trail();
+      list.items.splice(list.index+1,Infinity,moves);
+      if(list.items.length>100)list.items.shift();
+      list.index=list.items.length-1;
+      modal.close();
+      showScramble(moves);
+    };
+  }
   function manual() {
     dialog(
       'Enter solve time',
@@ -707,6 +758,7 @@ const Timer = (() => {
     if (!button || busy()) return;
     const k = button.dataset.t;
     button.blur();
+    if (k === 'custom') return customScramble();
     if (k === 'sessions') Solves.sessions(timerEvent);
     if (k === 'expand') fullscreen(!document.body.classList.contains('focus-timer'));
     if (k === 'wire') connect();
@@ -726,11 +778,11 @@ const Timer = (() => {
     if (k === 'skip') browse(1);
     if (k === 'delete') Solves.deleteLatest(timerEvent);
     if (k === 'plus' || k === 'dnf') {
-      const r = Solves.rows(timerEvent).at(-1);
+      const r = Solves.visibleRows(timerEvent).at(-1);
       if (r) Solves.togglePenalty(timerEvent, r.id, k === 'plus' ? 2000 : -1);
     }
     if (k === 'edit' || k === 'row') {
-      const row = Solves.rows(timerEvent).at(-1 - Number(button.dataset.index || 0));
+      const row = Solves.visibleRows(timerEvent).at(-1 - Number(button.dataset.index || 0));
       if (row) Solves.edit(timerEvent, row.id);
     }
     if (!scramble) return;
@@ -739,10 +791,21 @@ const Timer = (() => {
     if (k === 'view')
       dialog(
         'Scramble preview',
-        `<div class="net-large">${net(scramble)}</div>${eventInfo(timerEvent).size ? '<p>White on top · green in front</p>' : ''}<p>${scramble}</p>`,
+        `<div class="net-large">${net(scramble)}</div>${eventInfo(timerEvent).size ? '<p>White on top · green in front</p>' : ''}<p>${Solves.clean(scramble)}</p>`,
       );
   }
   document.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.target.isContentEditable || e.target.closest('input,textarea,select:not(#solve-sort)')) return;
+    if ((active || page === 'history') && !busy() && e.key.toLowerCase() === 't' &&
+        !e.ctrlKey && !e.metaKey && !e.altKey &&
+        !document.querySelector('dialog[open], [data-fold][aria-expanded=true]')) {
+      e.preventDefault();
+      if (!e.repeat) {
+        Solves.toggleToday();
+        if (active) update();
+      }
+      return;
+    }
     if ((active || page === 'history') && !busy() && (e.ctrlKey || e.metaKey) &&
         !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' &&
         !document.querySelector('dialog[open], [data-fold][aria-expanded=true]') &&
@@ -762,7 +825,12 @@ const Timer = (() => {
       return;
     }
     if (document.querySelector('[data-fold][aria-expanded=true]')) return;
-    if (e.code !== 'Space' || e.target.matches('input,textarea,select,button,a')) return;
+    if (stage === 'running' && /^[cvbnm]$/i.test(e.key)) {
+      e.preventDefault();
+      if (!e.repeat) press(e, e.code);
+      return;
+    }
+    if (e.code !== 'Space' || e.target.matches('button,a')) return;
     e.preventDefault();
     if (!e.repeat) press(e, 'Space');
   });

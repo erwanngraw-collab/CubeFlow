@@ -114,6 +114,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <link rel="stylesheet" href="sessions.css">
     <link rel="stylesheet" href="rounds.css">
     <link rel="stylesheet" href="session-timer.css">
+    <link rel="stylesheet" href="algorithms.css">
 </head>
   <body>
     <header>
@@ -366,10 +367,10 @@ window.CASES = [
     }
     return result;
   }
-  function top(s,pll) {
+  function top(s,pll,full=false) {
     let body='';
     function tile(c,x,y,w,h) {
-      body+=rect(x,y,w,h,2.1,pll||c==='U'?colors[c]:'#34383d');
+      body+=rect(x,y,w,h,2.1,full||pll||c==='U'?colors[c]:'#34383d');
     }
     s.U.forEach((c,i)=>tile(c,15+24*(i%3),15+24*Math.floor(i/3),22,22));
     for(let i=0;i<3;i++) {
@@ -377,7 +378,7 @@ window.CASES = [
       tile(s.B[2-i],t,4,22,8.5);tile(s.F[i],t,87.5,22,8.5);
       tile(s.L[i],4,t,8.5,22);tile(s.R[2-i],87.5,t,8.5,22);
     }
-    return svg(body+(pll?arrows(s):''),pll?'PLL permutation, front at bottom':'OLL pattern, front at bottom');
+    return svg(body+(pll?arrows(s):''),full?'ZBLL pattern, front at bottom':pll?'PLL permutation, front at bottom':'OLL pattern, front at bottom');
   }
   function iso(s) {
     let body='<path d="M50 2L93 25V75L50 98L7 75V25Z" fill="#1f242c" stroke="#1f242c" stroke-width="2" stroke-linejoin="round"/>';
@@ -404,7 +405,13 @@ window.CASES = [
     return iso(split(apply(seq,initial ?? setup(alg))));
   }
   function diagram(item,index=0) {
+    if(item.set==='Advanced F2L') {
+      const angle={'Front right':0,'Back right':1,'Back left':2,'Front left':3}[item.group];
+      return view(item.algs[index],0,angle);
+    }
     const s=split(setup(item.algs[index]));
+    if(item.set==='WV')return iso(s);
+    if(item.set==='ZBLL')return top(s,false,true);
     return item.set==='F2L'?iso(s):top(s,item.set==='PLL');
   }
   // Orthographic view during a turn. Paint layer cross sections from far
@@ -973,7 +980,7 @@ function bottomCue(c, sequence) {
   .oll-find::backdrop{background:#060708bd;backdrop-filter:blur(5px)}
   .oll-find *{box-sizing:border-box}
   .oll-find button{appearance:none;cursor:pointer;font:inherit;margin:0;padding:0;color:inherit;border:none;background:none;display:flex;align-items:center;justify-content:center;border-radius:9px}
-  .oll-find button:focus-visible{outline:2px solid #c8b4ff;outline-offset:2px}
+  .oll-find button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
   .oll-find .of-head,.oll-find .of-tools,.oll-find .of-count{display:flex;align-items:center;justify-content:space-between}
   .oll-find .of-head{padding:18px 22px 0}
   .oll-find h2{font-size:22px;font-weight:650;letter-spacing:-.6px;margin:0}
@@ -996,9 +1003,9 @@ function bottomCue(c, sequence) {
   .oll-find .of-choice[hidden]{display:none}
   .oll-find .of-choice svg{width:46px;height:46px;flex:none}
   .oll-find .of-choice b{font-size:14px;font-weight:600;display:block}
-  .oll-find .of-choice small{font-size:12px;color:#c8b4ff;display:block}
+  .oll-find .of-choice small{font-size:12px;color:var(--lime);display:block}
   .oll-find .of-choice strong{margin-left:auto;font-size:21px;font-weight:400;color:#acb1ba}
-  .oll-find .of-choice:hover,.oll-find .of-tools button:enabled:hover,.oll-find .of-close:hover{border-color:#c8b4ff;background:#242829}
+  .oll-find .of-choice:hover,.oll-find .of-tools button:enabled:hover,.oll-find .of-close:hover{border-color:var(--lime);background:#242829}
   .oll-find .of-note{color:#bcc1ca;background:#1c1e21;border-radius:10px;padding:16px}
   .oll-find .of-note b{display:block;color:#f5f5f5;margin-bottom:3px}
   @media(max-width:660px){
@@ -1125,7 +1132,7 @@ function bottomCue(c, sequence) {
     .pll-find::backdrop{background:#060708bd;backdrop-filter:blur(5px)}
     .pll-find *{box-sizing:border-box}
     .pll-find button{cursor:pointer;background:none;color:inherit;border:0;border-radius:9px;padding:0;display:flex;align-items:center;justify-content:center;font:inherit;margin:0}
-    .pll-find button:focus-visible{outline:2px solid #c8b4ff;outline-offset:2px}
+    .pll-find button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
     .pll-find .pf-head,.pll-find .pf-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
     .pll-find h2{font-size:22px;letter-spacing:-.6px;font-weight:650;margin:0}
     .pll-find .pf-close{height:34px;width:34px;background:#1c1e21}
@@ -1152,9 +1159,9 @@ function bottomCue(c, sequence) {
     .pll-find .pf-list button{display:flex;justify-content:flex-start;gap:12px;padding:9px 12px;text-align:left;background:#1c1e21;border:1px solid #343639;flex-shrink:0}
     .pll-find .pf-list svg{width:48px;height:48px;flex:none}
     .pll-find .pf-list b{font-size:14px;display:block}
-    .pll-find .pf-list small{display:block;color:#c8b4ff;font-size:12px}
+    .pll-find .pf-list small{display:block;color:var(--lime);font-size:12px}
     .pll-find .pf-list strong{margin-left:auto;color:#acb1ba;font-weight:400;font-size:21px}
-    .pll-find .pf-list button:hover,.pll-find .pf-tools button:enabled:hover,.pll-find .pf-close:hover{background:#242829;border-color:#c8b4ff}
+    .pll-find .pf-list button:hover,.pll-find .pf-tools button:enabled:hover,.pll-find .pf-close:hover{background:#242829;border-color:var(--lime)}
     .pll-find .pf-note{font-size:13px;background:#1c1e21;color:#bcc1ca;border-radius:10px;padding:14px}
     .pll-find .pf-note b{color:#f5f5f5}
     @media(max-width:665px){
@@ -1267,44 +1274,44 @@ function bottomCue(c, sequence) {
   .cf-detail :is(button,select){font:inherit;color:inherit;cursor:pointer;letter-spacing:normal;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:none;border-radius:9px;padding:0 10px;height:38px;transition:background .14s}
   .cf-detail button:disabled{opacity:.32;cursor:auto}
   .cf-detail button:hover:not(:disabled),.cf-detail select:hover{background:#35383c}
-  .cf-detail :is(button,select,textarea,summary):focus-visible{outline:2px solid #c8b4ff;outline-offset:1px}
+  .cf-detail :is(button,select,textarea,summary):focus-visible{outline:2px solid var(--lime);outline-offset:1px}
   .cf-detail .cd-row{display:flex;align-items:center;gap:8px}
   .cf-detail .cd-head,.cf-detail .cd-foot{padding:20px 24px}
   .cf-detail .cd-head{border-bottom:1px solid #343639}
   .cf-detail .cd-head strong{display:block;font-size:23px;line-height:1.3;font-weight:680;letter-spacing:-.6px}
   .cf-detail .cd-head small{font-size:13px;color:#acb0b6}
-  .cf-detail .cd-head small b{color:#c8b4ff;font-weight:600}
+  .cf-detail .cd-head small b{color:var(--lime);font-weight:600}
   .cf-detail .cd-end{margin-left:auto}
   .cf-detail .cd-icon{padding:0;width:38px;flex-shrink:0}
   .cf-detail button svg{width:19px;height:19px}
-  .cf-detail button[aria-pressed="true"] svg{color:#c8b4ff;fill:currentColor}
+  .cf-detail button[aria-pressed="true"] svg{color:var(--lime);fill:currentColor}
   .cf-detail .cd-body{display:grid;grid-template-columns:1fr 1.1fr;align-items:stretch;gap:24px;padding:24px}
   .cf-detail .cd-stage{border-radius:15px;padding:12px;background:radial-gradient(ellipse at center,#25282a 0%,#121416 76%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;border:1px solid #303236}
   .cf-detail .cd-toolbar{width:100%;justify-content:space-between;color:#babec3;font-size:13px;font-variant-numeric:tabular-nums}
   .cf-detail .cd-model{display:flex;justify-content:center;align-items:center;min-height:210px;padding:10px 0}
   .cf-detail .cd-model svg{width:205px;height:205px;overflow:visible;filter:drop-shadow(0 10px 12px #07070766)}
   .cf-detail .cd-steps{display:flex;gap:8px;align-items:center;padding:5px 0}
-  .cf-detail .cd-primary{background:#c8b4ff;color:#131712;font-weight:650}
+  .cf-detail .cd-primary{background:var(--lime);color:#131712;font-weight:650}
   .cf-detail button.cd-primary:hover:not(:disabled){background:#ccff8d}
   .cf-detail .cd-steps .cd-primary{border-radius:50%;width:44px;height:44px}
   .cf-detail .cd-info{display:flex;flex-direction:column;justify-content:center;gap:18px;min-width:0}
   .cf-detail .cd-muted{color:#a9afb6;font-size:13px}
   .cf-detail .cd-label{color:#dce0e3;font-size:14px;font-weight:600}
-  .cf-detail button.cd-copy{color:#c8b4ff;font-size:13px;height:33px}
+  .cf-detail button.cd-copy{color:var(--lime);font-size:13px;height:33px}
   .cf-detail .cd-copy svg{width:16px;height:16px}
   .cf-detail .cd-notation,.cf-detail .cd-setup{font-family:ui-monospace,'SFMono-Regular',Consolas,monospace}
   .cf-detail .cd-notation{display:flex;flex-wrap:wrap;gap:3px 1px;padding:6px 0}
   .cf-detail .cd-notation button{min-width:24px;font-size:21px;font-weight:600;height:34px;padding:0 5px;border-radius:5px}
   .cf-detail .cd-notation button.cd-done{color:#a6c985}
-  .cf-detail .cd-notation button.cd-current{color:#c8b4ff;background:#314325}
+  .cf-detail .cd-notation button.cd-current{color:var(--lime);background:#314325}
   .cf-detail .cd-setup{color:#c9cdd1;line-height:1.65;font-size:15px;padding-top:4px}
   .cf-detail .cd-rule{border-top:1px solid #383a3d;padding-top:13px}
   .cf-detail .cd-foot{border-top:1px solid #343639}
   .cf-detail .cd-foot button{height:42px;padding:0 16px}
   .cf-detail select{width:auto;margin-top:0;border:1px solid #414347;font-size:14px;background:#232528}
   .cf-detail summary{cursor:pointer;color:#c9cdd1;line-height:28px;font-size:14px}
-  .cf-detail summary:hover,.cf-detail summary::marker{color:#c8b4ff}
-  .cf-detail summary.has-note:after{content:"";display:inline-block;margin:0 0 2px 8px;width:6px;height:6px;border-radius:50%;background:#c8b4ff}
+  .cf-detail summary:hover,.cf-detail summary::marker{color:var(--lime)}
+  .cf-detail summary.has-note:after{content:"";display:inline-block;margin:0 0 2px 8px;width:6px;height:6px;border-radius:50%;background:var(--lime)}
   .cf-detail textarea{display:block;width:100%;margin:8px 0 0;padding:10px 12px;color:inherit;font:400 16px/1.45 Inter,Arial,sans-serif;border:1px solid #414347;border-radius:9px;background:#141618;resize:vertical;scroll-margin-bottom:78px}
   .cf-detail textarea::placeholder{color:#9fa4aa}
   .cf-detail .cd-toolbar select{height:32px;font-size:13px;padding:0 5px}
@@ -1339,7 +1346,7 @@ function bottomCue(c, sequence) {
     <div class="cd-body">
       <div class="cd-stage">
         <div class="cd-row cd-toolbar">
-          ${button('rotate','Rotate view','rotate')}
+          ${Cube.frame ? button('rotate','Rotate view','rotate') : ''}
           <span id="cd-count"></span>
           <select aria-label="Playback speed" id="cd-speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
         </div>
@@ -1393,7 +1400,7 @@ function bottomCue(c, sequence) {
     function showStep(from=step) {
       cancelAnimationFrame(motion);
       const model=el('.cd-model');
-      if(Math.abs(from-step)===1&&!reduced.matches) {
+      if(Cube.frame&&Math.abs(from-step)===1&&!reduced.matches) {
         const start=performance.now(),duration=Math.min(465,interval()*.68);
         const draw=now=>{
           const p=Math.max(0,Math.min(1,(now-start)/duration));
@@ -1449,7 +1456,7 @@ function bottomCue(c, sequence) {
     el('#cd-speed').onchange=()=>{if(timer)playing(true);};
     const actions={
       play:()=>playing(!timer),prev:()=>go(step-1),next:()=>go(step+1),
-      rotate:()=>{angle=(angle+1)%4;showStep();},
+      rotate:()=>{angle=(angle+1)%(Cube.views||4);showStep();},
       close:()=>dlg.close(),practice:()=>{dlg.close();api.practice();},
       save:()=>{api.set({saved:!api.get().saved});saveState();}
     };
@@ -1489,7 +1496,7 @@ function bottomCue(c, sequence) {
 (() => {
   'use strict';
   const styles = `
-  #cf-progress{--pg-ink:#c8b4ff;--pg-muted:#a6aab1;--pg-line:#343639;font-variant-numeric:tabular-nums;padding-bottom:38px}
+  #cf-progress{--pg-ink:var(--lime);--pg-muted:#a6aab1;--pg-line:#343639;font-variant-numeric:tabular-nums;padding-bottom:38px}
   #cf-progress .heading{flex-wrap:wrap;gap:12px}
   #cf-progress .box{min-width:0;padding:22px;margin:0}
   #cf-progress h2{font-size:19px;letter-spacing:-.45px;line-height:1.3;margin:0;font-weight:650}
@@ -1565,7 +1572,7 @@ function bottomCue(c, sequence) {
     const learning=CASES.filter(c=>record(c).status==='Learning');
     const learned=CASES.filter(c=>record(c).status==='Learned');
     const review=[...new Set(modes.flatMap(mode=>missed[mode]))];
-    const examples=(review.length?review:learning.length?learning:(puzzle===2?['OLL','PBL','CLL'].map(set=>CASES.find(c=>c.set===set)):['OLL-27','PLL-T','F2L-4'].map(id=>byId(id)))).slice(0,3);
+    const examples=(review.length?review:learning.length?learning:sections[puzzle].tip?CASES:(puzzle===2?['OLL','PBL','CLL'].map(set=>CASES.find(c=>c.set===set)):['OLL-27','PLL-T','F2L-4'].map(id=>byId(id)))).slice(0,3);
     const setRows=sets.map(set=>{
       const n=CASES.filter(c=>c.set===set).length;
       const a=learned.filter(c=>c.set===set).length,b=learning.filter(c=>c.set===set).length;
@@ -1574,7 +1581,7 @@ function bottomCue(c, sequence) {
     }).join('');
     const pct=history.length?Math.round(100*history.filter(h=>h.ok).length/history.length)+'% correct':'No attempts yet';
     main.innerHTML=`<section id="cf-progress"><style>${styles}</style>
-      <div class="heading"><h1>Progress</h1><button class="primary" data-act="page:trainer">${icon('play')} Practice</button></div>
+      ${learningHeader('<button class="primary" data-act="page:trainer">' + icon('play') + ' Practice</button>')}
       <div class="pg-stats">
         ${stat('Cases learned',learned.length+' / '+CASES.length,learning.length+' in progress')}
         ${stat('Attempts',history.length,pct)}
@@ -2548,6 +2555,7 @@ SOFTWARE.
     <script src="wallpaper.js"></script>
     <script src="scrambow.js"></script>
     <script src="events.js"></script>
+    <script src="solve-archive.js"></script>
     <script src="solves.js"></script>
     <script src="sessions.js"></script>
     <script src="rounds.js"></script>
@@ -2563,6 +2571,11 @@ SOFTWARE.
     <script src="battle.js"></script>
     <script src="competition.js"></script>
     <script src="training.js"></script>
+    <script src="puzzle-geometry.js"></script>
+    <script src="pyraminx.js"></script>
+    <script src="l4e.js"></script>
+    <script src="extended-three.js"></script>
+    <script src="extra-puzzles.js"></script>
     <script src="app.js"></script>
 
   </body>

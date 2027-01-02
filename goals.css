@@ -2,7 +2,7 @@
 #goals-page p { margin: 14px 0 24px; color: var(--muted); line-height: 1.6; }
 #goals-page form, #goals-page li {
   display: flex; align-items: center; gap: 12px; padding: 16px;
-  border: 1px solid var(--line); border-radius: 16px; background: #1d1932cf;
+  border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--panel) 81%, transparent);
   backdrop-filter: blur(14px);
 }
 #goals-page form { flex-wrap: wrap; margin-bottom: 24px; }

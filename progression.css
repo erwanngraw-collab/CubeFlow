@@ -10,7 +10,7 @@
 #progression .pr-grid p{margin-bottom:auto}
 #progression .pr-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 #progression .pr-task{flex:1;min-width:160px}
-#progression .pr-icon{display:grid;place-items:center;width:44px;height:44px;color:#c5b4ff;background:#b49cff19;border-radius:14px}
+#progression .pr-icon{display:grid;place-items:center;width:44px;height:44px;color:#c5b4ff;background:color-mix(in srgb, var(--lime) 10%, transparent);border-radius:14px}
 #progression .earned{border-color:color-mix(in srgb,var(--lime) 38%,transparent);background:linear-gradient(135deg,#373159ce,#171b33ed)}
 #progression .earned :is(small,.pr-icon,strong),#progression b{color:var(--lime)}
 #progression b{display:block;font-size:clamp(21px,3vw,32px);letter-spacing:-.04em}
@@ -20,7 +20,7 @@
 #progression .pr-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;text-align:center;margin:20px 0}
 #progression .pr-days button{height:42px;border-radius:10px;background:#ffffff08;border:1px solid transparent;color:#bdc5de}
 #progression .pr-days .earned{color:#141225;background:var(--lime);font-weight:700}
-#progression .pr-days [aria-pressed=true]{outline:2px solid #cec1ff;outline-offset:2px}
+#progression .pr-days [aria-pressed=true]{outline:2px solid var(--soft);outline-offset:2px}
 @media(max-width:760px){
   #progression .pr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   #progression[data-view=streaks] .pr-grid article:last-child{grid-column:span 2}

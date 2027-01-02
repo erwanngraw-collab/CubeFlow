@@ -3,6 +3,8 @@ window.TimerAudio = (() => {
   const tempo = n => Math.max(30, Math.min(360, Math.round(Number(n) || 120)));
   let prefs = {}, audio, beat, speech;
   try { prefs = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+  // Start silent until the user opts in through the current settings screen.
+  prefs.enabled = prefs.metronomeOptIn === true;
 
   function settings(host) {
     host.innerHTML = `
@@ -27,6 +29,7 @@ window.TimerAudio = (() => {
     prefs = {
       voice: document.getElementById('voiceWarnings').checked,
       enabled: document.getElementById('metronome').checked,
+      metronomeOptIn: document.getElementById('metronome').checked,
       bpm: tempo(document.getElementById('metronomeBpm').value),
     };
     try { localStorage.setItem(key, JSON.stringify(prefs)); } catch {}

@@ -9,9 +9,9 @@
   line-height: 1.5;
 }
 #battle-page > :is(form, section), #battle-badge {
-  border: 1px solid #e9e1ff26;
+  border: 1px solid color-mix(in srgb, var(--soft) 15%, transparent);
   border-radius: 22px;
-  background: linear-gradient(120deg, #302950a6, #171633a6);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--surface) 65%, transparent), color-mix(in srgb, var(--panel) 65%, transparent));
   backdrop-filter: blur(13px);
   padding: clamp(14px, 3vw, 26px);
   margin-top: 20px;
@@ -29,14 +29,14 @@
   font-size: 13px;
 }
 .battle-bots button, #battle-pace {
-  background: #100d2080;
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 14px 6px;
 }
 .battle-bots button:is([aria-pressed=true], :hover) {
   border-color: var(--lime);
-  background: #c8b4ff1a;
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 #battle-page b {
   display: block;
@@ -77,21 +77,99 @@
   #battle-page .battle-bots button{padding-inline:2px}
   #battle-page table{font-size:13px}
 }
-.sim-head, .sim-sessions button, .sim-sessions strong {
-  display:flex; gap:12px; align-items:center; justify-content:space-between;
+.sim-head, .sim-actions, .sim-eyebrow, .sim-empty {
+  display:flex; align-items:center; gap:12px;
 }
-.sim-head {flex-wrap:wrap}
-.sim-head > div {flex:1 1 320px}
-.sim-title {font-size:17px;margin:28px 0 12px}
+.sim-head, .sim-actions {justify-content:space-between;flex-wrap:wrap}
+.sim-head :is(h1,h2), .competition .sim-head .comp-back {margin:0}
+.sim-head h1 {font-size:clamp(28px,4vw,38px);letter-spacing:-.045em}
+.sim-head .comp-back:hover {color:var(--lime)}
+#battle-page.competition > .sim-quick {
+  position:relative; isolation:isolate; overflow:hidden;
+  background:radial-gradient(ellipse at 95% 0%,var(--active),transparent 68%),var(--panel);
+  padding:clamp(15px,3vw,30px);
+}
+.sim-quick::before {
+  content:""; position:absolute; inset:0 -20px 0 auto; width:44%; z-index:-1;
+  transform:skewX(-20deg);opacity:.16;
+  background:repeating-conic-gradient(var(--soft) 0 25%,transparent 0 50%) 0 0/48px 48px;
+  mask-image:radial-gradient(ellipse at 100% 0%,black,transparent 70%);
+}
+.sim-eyebrow {color:var(--lime);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.sim-quick h2 {font-size:clamp(24px,4vw,34px);margin:16px 0 0;letter-spacing:-.045em}
+#battle-page .sim-quick p {font-size:14px;margin-top:5px}
+.sim-quick ol {
+  list-style:none; display:grid; grid-template-columns:repeat(var(--attempts),minmax(0,1fr));
+  padding:0; margin:24px 0; gap:clamp(4px,1vw,12px)
+}
+.sim-quick li {
+  padding:14px 2px;text-align:center;background:color-mix(in srgb,var(--bg) 70%,transparent);
+  border:1px solid var(--line);border-radius:13px;color:var(--muted)
+}
+.sim-quick li strong {display:block;margin-top:7px;font-size:clamp(14px,2vw,22px);overflow-wrap:anywhere}
+.sim-quick .recorded {color:var(--soft)}
+.sim-quick .up-next {border-color:var(--lime);color:var(--lime);background:color-mix(in srgb,var(--lime) 10%,transparent)}
+.sim-actions {color:var(--muted);font-size:14px}
+.sim-actions strong {color:var(--lime);font-size:24px;margin-left:6px}
+.competition .sim-actions #comp-start {margin:0;min-height:46px;font-size:15px;padding:0 22px}
+.sim-sub {margin:30px 0 14px}
+.sim-sub h2 {font-size:20px;letter-spacing:-.03em}
+.sim-sub button {color:var(--lime);border:1px solid var(--line);padding:10px 14px;border-radius:12px}
 .sim-sessions {display:grid;gap:10px}
-.sim-sessions button, .sim-quick {
-  background:var(--panel);border:1px solid var(--line);padding:18px;
-  text-align:left;border-radius:18px;overflow-wrap:anywhere
+.sim-sessions button,.sim-empty {
+  min-width:0; border:1px solid var(--line);background:var(--panel);padding:20px;
+  border-radius:17px;text-align:left;white-space:normal;overflow-wrap:anywhere
 }
-.sim-sessions button {flex-wrap:wrap}
-.sim-sessions button:hover {border-color:var(--lime)}
-.sim-sessions small {display:block;margin-top:7px;color:var(--muted)}
-.sim-sessions strong {font-size:13px;color:var(--lime);gap:4px}
-.sim-quick {margin-top:24px}
-.sim-quick summary {cursor:pointer;font-weight:600}
-.sim-quick section {margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+.sim-sessions button {display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 20px;gap:16px}
+.sim-sessions button:hover,.sim-sub button:hover {border-color:var(--lime);background:var(--surface)}
+.sim-sessions small {display:block;color:var(--muted);margin-bottom:6px}
+.sim-sessions .met,.sim-sessions svg {color:var(--lime)}
+.sim-name strong {font-size:18px}
+.sim-track {display:flex;gap:4px;margin-top:10px}
+.sim-track i {flex:1;height:6px;border-radius:4px;background:var(--line)}
+.sim-track .filled {background:var(--lime)}
+.sim-empty {border-style:dashed;gap:18px}
+.sim-empty svg {width:32px;height:32px;flex:none}
+#battle-page .sim-empty p {margin:4px 0 0;font-size:14px}
+@media(max-width:620px){
+  .sim-sessions button {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;padding:15px;font-size:13px}
+  .sim-name {grid-column:1/3}
+  .sim-sessions button svg {grid-area:1/3;justify-self:end}
+  .sim-sessions small {font-size:11px}
+  .sim-actions {font-size:12px}
+  .competition .sim-actions #comp-start {padding:0 12px;font-size:14px}
+  .sim-quick li strong {font-size:clamp(11px,3.4vw,16px)}
+  .sim-sub h2 {font-size:17px}
+  .sim-sub button {padding:9px;font-size:13px}
+}
+@media(max-width:520px){
+  .sim-quick ol:has(.recorded) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sim-quick ol:has(.recorded) li {padding-block:9px}
+  .sim-quick ol:has(.recorded) strong {font-size:14px}
+}
+#battle-page.competition > .relay-panel {
+  background:linear-gradient(140deg,var(--surface),var(--panel) 70%);
+}
+.relay-panel h2 {margin:18px 0 0;font-size:clamp(21px,3vw,28px);letter-spacing:-.04em}
+#relay-legs {list-style:none;margin:22px 0;padding:0;display:grid;gap:8px}
+#relay-legs li {
+  display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--bg) 68%,transparent);
+  border:1px solid var(--line);padding:10px 14px;border-radius:14px;min-height:58px
+}
+.relay-num {display:grid;place-items:center;color:var(--lime);background:var(--surface);border-radius:50%;width:30px;height:30px;flex:none;font-weight:700}
+#relay-legs select {min-width:0;flex:1;width:0;margin:0;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-weight:600}
+#relay-legs button {min-height:38px;width:38px;border-radius:9px;color:var(--soft);font-size:20px}
+#relay-legs button:hover:enabled {background:var(--active)}
+#relay-legs button:last-child:hover:enabled {background:#ff778827;color:#ffa4ae}
+#relay-legs button:disabled {opacity:.24;cursor:default}
+#relay-legs .relay-next {border-color:var(--lime)}
+.relay-result {margin-left:auto;color:var(--lime);font-size:18px;font-weight:700}
+#relay-edit {border:1px solid var(--line);color:var(--soft);padding:12px 16px;border-radius:12px}
+@media(max-width:500px) {
+  #relay-legs li {gap:3px;padding:7px 5px}
+  #relay-legs button {width:31px}
+  #relay-legs select {font-size:13px;padding:10px 2px}
+  .relay-num {width:24px;height:24px;font-size:12px}
+  .relay-panel .sim-actions {gap:6px}
+  #relay-edit {padding:12px 8px;font-size:13px}
+}

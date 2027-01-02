@@ -14,16 +14,31 @@
   `;
   document.head.append(styles);
   const key = 'cubeflow.sky.v1';
-  const colors = { Lavender: 0, Ocean: -48, Mint: -99, Rose: 76, Amber: 146, Slate: null };
+  const colors = {
+    Lavender: { rotation: 0, accent: '#c8b4ff', decimal: '#e1d6ff' },
+    Ocean: { rotation: -48, accent: '#70cbff', decimal: '#a8e4ff' },
+    Mint: { rotation: -99, accent: '#65e4bc', decimal: '#a0f8da' },
+    Rose: { rotation: 76, accent: '#ff93b5', decimal: '#ffc0d3' },
+    Amber: { rotation: 146, accent: '#ffc46b', decimal: '#ffe0a2' },
+    Slate: { rotation: null, accent: '#c1cfdf', decimal: '#dce6f2' },
+  };
   const designs = ['Ribbons', 'Stars', 'Grid', 'Gradient', 'Aurora'];
   const motions = ['Drift', 'Orbit', 'Wave', 'Breathe', 'Zoom', 'Still'];
   const speeds = ['Slow', 'Normal', 'Fast'];
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
-  const theme = mono => document.documentElement.classList.toggle('monochrome', !!mono);
-  theme(saved.monochrome);
+  if (!Object.hasOwn(colors, saved.color)) saved.color = 'Lavender';
+  function theme(prefs) {
+    const root = document.documentElement;
+    root.classList.toggle('monochrome', !!prefs.monochrome);
+    root.style.setProperty('--accent', colors[prefs.color].accent);
+    root.style.setProperty('--decimal', colors[prefs.color].decimal);
+    const sky = document.getElementById('atmo');
+    if (sky) paint(sky, prefs);
+  }
+  theme(saved);
   function paint(el, prefs) {
-    const hue = colors[prefs.color];
+    const hue = colors[prefs.color].rotation;
     el.classList.add('cf-sky');
     el.style.filter = hue === null ? 'grayscale(1)' : hue ? 'hue-rotate(' + hue + 'deg)' : '';
     el.dataset.design = prefs.design || 'Ribbons';
@@ -34,10 +49,14 @@
     const appearance = document.createElement('div');
     appearance.className = 'sky-theme';
     appearance.innerHTML = '<label><input id="sky-mono" type="checkbox">Black &amp; white dark mode</label><small>Cube stickers keep their original colors.</small>';
-    host.prepend(appearance);
+    const presets = document.createElement('fieldset');
+    presets.className = 'site-colors';
+    presets.innerHTML = '<legend>Site color</legend>' + Object.entries(colors).map(([name, color]) =>
+      `<button type="button" style="--swatch:${color.accent}" value="${name}">${name}</button>`).join('');
+    host.prepend(presets, appearance);
     const mono = appearance.querySelector('input');
     mono.checked = !!saved.monochrome;
-    host.closest('dialog').addEventListener('close', () => theme(saved.monochrome), {once:true});
+    host.closest('dialog').addEventListener('close', () => theme(saved), {once:true});
     const panel = document.createElement('div');
     panel.className = 'sky-settings';
     panel.innerHTML = '<div class="sky-preview"><div></div><span>12.34</span></div><div class="opt-row"></div>';
@@ -52,14 +71,17 @@
       preview.append(copy);
     }
     preview.setAttribute('aria-hidden', 'true');
-    const prefs = {}, fields = {};
+    const prefs = { color: saved.color }, fields = {};
     function refresh() {
-      fields.color.disabled = mono.checked;
+      for (const button of presets.querySelectorAll('button'))
+        button.setAttribute('aria-pressed', !mono.checked && button.value === prefs.color);
+      presets.dataset.color = prefs.color;
+      prefs.monochrome = mono.checked;
       fields.speed.disabled = prefs.motion === 'Still';
-      theme(mono.checked);
+      theme(prefs);
       paint(preview, prefs);
     }
-    for (const [name, choices] of Object.entries({ Color: Object.keys(colors), Design: designs, Motion: motions, Speed: speeds })) {
+    for (const [name, choices] of Object.entries({ Design: designs, Motion: motions, Speed: speeds })) {
       const id = name.toLowerCase();
       const label = document.createElement('label');
       const select = document.createElement('select');
@@ -72,6 +94,12 @@
       label.append(name, select);
       panel.querySelector('.opt-row').append(label);
     }
+    for (const button of presets.querySelectorAll('button')) button.onclick = () => {
+      mono.checked = false;
+      prefs.color = button.value;
+      refresh();
+      window.TimerLook.previewColor(colors[prefs.color].decimal);
+    };
     mono.onchange = refresh;
     refresh();
   }
@@ -79,10 +107,10 @@
     const fields = document.querySelectorAll('#wall-settings .sky-settings select');
     if (!fields.length) return;
     saved = Object.fromEntries(Array.from(fields, field => [field.name, field.value]));
+    saved.color = document.querySelector('#wall-settings .site-colors').dataset.color;
     saved.monochrome = document.getElementById('sky-mono').checked;
     try { localStorage.setItem(key, JSON.stringify(saved)); } catch { toast('Appearance settings will last for this visit only.'); }
-    const el = document.getElementById('atmo');
-    if (el) paint(el, saved);
+    theme(saved);
   }
   let cachedLayers;
   function mount(el) {

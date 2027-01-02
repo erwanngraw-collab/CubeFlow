@@ -2,8 +2,6 @@ const Competition = (() => {
   const modes = [
     ['sim','Competition simulator','timer'],
     ['ranked','Ranked bot battles','progress'],
-    ['daily','Daily scramble','shuffle'],
-    ['weekly','Weekly competition','history'],
     ['relay','Relay mode','layers'],
     ['ghost','Ghost racing','stats'],
   ];
@@ -19,30 +17,14 @@ const Competition = (() => {
   }
   const {score,duration,avg,format}=Solves;
   const records=new Map();
-  let active, relayOrigin, releaseDaily;
+  let active, relayOrigin;
   function pause(){
-    releaseDaily?.();
-    releaseDaily=undefined;
     if(active?.mode==='relay')timerEvent=relayOrigin;
     active=null;
   }
   const title=mode=>modes.find(([id])=>id===mode)[1];
-  const legs=[2,3,4];
-  const fixed=()=>active?.sequences?.[active.rows.length];
-  const inspection=()=>['sim','weekly'].includes(active?.mode);
+  const inspection=()=>active?.mode==='sim';
   const key=r=>'cubeflow.competition.v1.'+r.mode+'.'+r.size;
-  const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-  function period(mode){
-    const d=new Date();
-    if(mode==='weekly')d.setDate(d.getDate()-(d.getDay()+6)%7);
-    return ['weekly','daily'].includes(mode)?day(d):'';
-  }
-  function sequence(r,i){
-    const info=eventInfo(r.size);
-    const type=info.size?String(info.size).repeat(3):r.size;
-    const generator=new scrambow.Scrambow().setType(type).setSeed([r.mode,r.size,r.period,i].join('/'));
-    return generator.get()[0].scramble_string.trim();
-  }
   function save(r){
     records.set(key(r),r);
     try{localStorage.setItem(key(r),JSON.stringify(r))}
@@ -50,16 +32,19 @@ const Competition = (() => {
   }
   function load(mode){
     const size=mode==='relay'?3:timerEvent;
-    const n=({daily:1,ghost:1,relay:3,ranked:5})[mode]||eventInfo(size).count;
-    const r={mode,size,n,period:period(mode),rows:[],rating:1000,profile:0};
-    let old=records.get(key(r));
-    try{
-      if(!old || mode==='daily'){
-        const stored=JSON.parse(localStorage.getItem(key(r)));
-        if(stored?.period===r.period)old=stored;
-      }
-    }catch{}
-    if(old?.period===r.period&&old.size===size&&old.mode===mode&&old.n===n&&Array.isArray(old.rows)){
+    let old=records.get(key({mode,size}));
+    if(!old){
+      try{old=JSON.parse(localStorage.getItem(key({mode,size})))}catch{}
+    }
+    // Older relays always ran 2×2, 3×3, 4×4 in that order.
+    const legs=mode==='relay' ? old?.legs??[2,3,4] : undefined;
+    const valid=Array.isArray(legs)&&legs.length>=2&&legs.every(id=>eventIds.includes(id));
+    const n=mode==='relay'?(valid?legs.length:3):({ghost:1,ranked:5})[mode]||eventInfo(size).count;
+    const r={mode,size,n,rows:[],rating:1000,profile:0};
+    if(mode==='relay')r.legs=valid?legs:[2,3,4];
+    if(old?.size===size&&old.mode===mode&&old.n===n&&Array.isArray(old.rows)&&old.rows.length<=n&&
+       (mode!=='relay'||(valid&&old.rows.every((row,i)=>row.size===legs[i])))){
+      if(mode==='relay')old.legs=legs;
       // History may have been edited before this competition was opened.
       for(const row of old.rows){
         const attempt=Solves.findAttempt(row.size,row.id);
@@ -71,85 +56,144 @@ const Competition = (() => {
       records.set(key(r),old);
       return old;
     }
-    if(r.period)r.sequences=Array.from({length:n},(_,i)=>sequence(r,i));
     return r;
   }
   const delta=row=>Math.sign(row.bot-score(row))*16;
   const rating=r=>r.rating+r.rows.reduce((sum,row)=>sum+delta(row),0);
   const tier=value=>value<900?'Bronze':value<1100?'Silver':value<1300?'Gold':'Platinum';
   const pace=r=>eventInfo(r.size).pace*2**((1000-r.rating)/600);
-  function standings(r){
-    const results=bots.map((bot,i)=>{
-      const rounds=r.rows.map((row,j)=>({
-        ms:botTime(i,eventInfo(r.size).pace*[1.4,1,.75][i],j,((Date.parse(r.period)/86400000*13+i*31+j*47)%101)/100),
-        penalty:0
-      }));
-      return [bot.name,avg(rounds,r.n)];
-    });
-    results.push(['You',avg(r.rows,r.n)]);
-    const seconds=s=>s==='DNF'?Infinity:s.split(':').reduce((v,x)=>v*60+Number(x),0);
-    results.sort((a,b)=>seconds(a[1])-seconds(b[1]));
-    return '<h2>Local standings</h2>'+results.map(([name,value],i)=>
-      `<p>${i+1}. ${name} · ${value}</p>`).join('');
-  }
   function summary(r){
-    const {rows,mode,n}=r;
+    const {rows,mode}=r;
     if(mode==='ranked'){
       const value=rating(r);
       return `<b>${tier(value)} · ${value}</b><p>${rows.filter(row=>delta(row)>0).length} wins · ${rows.filter(row=>delta(row)<0).length} losses · ${value-r.rating>=0?'+':''}${value-r.rating} points</p>`;
     }
-    if(mode==='relay')return '<b>Total · '+duration(rows.reduce((sum,row)=>sum+score(row),0))+'</b>';
     if(!rows.length)return '';
     if(mode==='ghost'){
       const gap=score(rows[0])-r.target;
       return '<b>'+(gap===Infinity?'DNF':gap===0?'Tie':duration(Math.abs(gap))+(gap<0?' ahead':' behind'))+'</b>';
     }
-    if(mode==='daily')return '<b>'+format(rows[0])+'</b>';
-    return `<b>${eventAverage(r.size)} · ${avg(rows,n)}</b>`+(rows.length===n&&mode==='weekly'?standings(r):'');
+    return '';
+  }
+  function relayPanel(host,r){
+    const {legs,rows}=r, done=rows.length===legs.length;
+    const total=duration(rows.reduce((sum,row)=>sum+score(row),0));
+    host.innerHTML=`<div class="sim-head"><h1>Relay</h1>
+      <button class="comp-back" data-act="page:timer">${icon('timer')} Free practice</button></div>
+      <section class="relay-panel">
+        <div class="sim-eyebrow">${icon('layers')} ${legs.length} legs · ${done?'Complete':rows.length?'Paused':'Setup'}</div>
+        <h2>${rows.length?(done?'Total time':'Time so far')+' · '+total:'Choose your puzzles'}</h2>
+        <p>${rows.length?'Times include penalties. A DNF makes the relay total DNF.':'Set the order below. The timer switches puzzles after each solve. You can repeat a puzzle.'}</p>
+        <ol id="relay-legs"></ol>
+        <div class="sim-actions">
+          <button id="relay-edit" class="secondary">${rows.length?'Edit lineup':'+ Add puzzle'}</button>
+          <button id="comp-start" class="primary">${icon('play')}${done?'Run again':rows.length?'Resume relay':'Start relay'}</button>
+        </div>
+      </section>`;
+    const list=host.querySelector('#relay-legs');
+    function draw(){
+      host.querySelector('.sim-eyebrow').lastChild.textContent=' '+legs.length+' legs · '+(done?'Complete':rows.length?'Paused':'Setup');
+      list.innerHTML=legs.map((id,i)=>`
+        <li class="${rows.length&&i===rows.length?'relay-next':''}">
+          <span class="relay-num">${i+1}</span>
+          ${rows.length?`<strong>${eventInfo(id).short}</strong>
+            <span class="relay-result">${rows[i]?format(rows[i]):i===rows.length?'Next':'—'}</span>`:`
+            <select data-leg="${i}" aria-label="Puzzle for leg ${i+1}">${timerEvents.map(e=>
+              `<option value="${e.id}" ${e.id===id?'selected':''}>${e.short}</option>`).join('')}</select>
+            <button data-move="-1" aria-label="Move leg ${i+1} up" ${i===0?'disabled':''}>↑</button>
+            <button data-move="1" aria-label="Move leg ${i+1} down" ${i===legs.length-1?'disabled':''}>↓</button>
+            <button data-move="0" aria-label="Remove leg ${i+1}" ${legs.length===2?'disabled':''}>${icon('close')}</button>`}
+        </li>`).join('');
+    }
+    draw();
+    list.onchange=e=>{
+      const input=e.target;
+      legs[input.dataset.leg]=eventInfo(input.value).id;
+      save(r);
+    };
+    function refresh(index){
+      r.n=legs.length;
+      save(r);
+      draw();
+      list.querySelectorAll('select')[index].focus();
+    }
+    list.onclick=e=>{
+      const b=e.target.closest('[data-move]');
+      if(!b||b.disabled)return;
+      const i=Number(b.closest('li').querySelector('select').dataset.leg);
+      const dest=i+Number(b.dataset.move);
+      if(i===dest)legs.splice(i,1);
+      else [legs[i],legs[dest]]=[legs[dest],legs[i]];
+      refresh(Math.min(dest,legs.length-1));
+    };
+    host.querySelector('#relay-edit').onclick=()=>{
+      if(!rows.length){
+        legs.push(timerEvent);
+        refresh(legs.length-1);
+        return;
+      }
+      const edit=()=>{r.rows=[];save(r);show('relay')};
+      if(done)return edit();
+      const dialog=Solves.dialog('Edit this relay?',`<p>This ends the paused run. Completed solves stay in History.</p>
+        <button class="primary">Edit lineup</button>`);
+      dialog.querySelector('.primary').onclick=()=>{dialog.close();edit()};
+    };
   }
   function show(mode){
     const r=load(mode), {size,n,rows}=r, info=eventInfo(size);
     const done=rows.length===n, pending=rows.length>0&&!done;
     const ghosts=mode==='ghost'?Solves.rows(size).filter(row=>Number.isFinite(score(row))):[];
     const description={
-      sim:`Complete ${n} attempts for an ${eventAverage(size)} result. ${info.blind?'No inspection for blindfolded events.':'Inspection is on. +2 at 15 seconds, DNF at 17.'}`,
       ranked:'Five rounds against a bot. Win 16 points per victory, lose 16 per defeat. Higher ratings bring faster opponents in the next set.',
-      daily:'One attempt on your device per event each day. The scramble changes at local midnight.',
-      weekly:`One ${eventAverage(size)} per event each week against three simulated opponents. A new set starts Monday, local time.`,
-      relay:'Time three legs in order. The timer switches puzzles automatically. Only solving time and penalties count. A DNF ends your chance of a valid total.',
       ghost:'Race your fastest or most recent finish from the current session. The race bar tracks your time against the ghost.',
     };
     const host=$('#battle-page');
     if(mode==='sim'){
       const sims=Solves.entries(size).filter(g=>g.kind==='sim').sort((a,b)=>Number(b.pinned)-Number(a.pinned));
-      host.innerHTML=`<div class="sim-head"><div><h1>Comp Sim</h1>
-        <p>Five attempts per round. Set a target and track each average separately.</p></div>
-        <button class="primary" id="new-sim">+ New Comp Sim</button></div>
-        ${sims.length?`<h2 class="sim-title">Your sessions</h2><div class="sim-sessions">${sims.map((g,i)=>
-          `<button data-sim="${i}"><span><b>${Solves.clean(g.name)}</b>
-          <small>${eventInfo(g.size).short} · Target ≤ ${duration(g.target)} · ${Math.floor(g.count/5)} rounds complete</small></span>
-          <strong>Attempt ${g.count%5+1}/5 ${icon('right')}</strong></button>`).join('')}</div>`:''}
-        <details class="sim-quick" ${pending||done?'open':''}><summary>Quick simulation · ${info.short}${pending?' · In progress':''}</summary></details>`;
+      const attempts=Array.from({length:n},(_,i)=>`
+        <li class="${rows[i]?'recorded':i===rows.length?'up-next':''}">
+          <small>#${i+1}</small><strong>${rows[i]?format(rows[i]):i===rows.length?'Next':'—'}</strong>
+        </li>`).join('');
+      host.innerHTML=`<div class="sim-head"><h1>Comp Sim</h1>
+        <button class="comp-back" data-act="page:timer">${icon('timer')} Free practice</button></div>
+        <section class="sim-quick">
+          <div class="sim-eyebrow">${icon('cube')} ${info.short} · Quick round</div>
+          <h2>${done?'Round complete':pending?'Attempt '+(rows.length+1)+' of '+n:n===5?'Average of 5':'Mean of 3'}</h2>
+          <p>${info.blind?'No inspection':'15s inspection · +2 at 15s · DNF at 17s'}</p>
+          <ol style="--attempts:${n}" aria-label="Round attempts">${attempts}</ol>
+          <div class="sim-actions"><button id="comp-start" class="primary">${icon('play')}${pending?'Resume round':done?'Next round':'Start round'}</button>
+          <span>${done?eventAverage(size)+' <strong>'+avg(rows,n)+'</strong>':rows.length+' of '+n+' completed'}</span></div>
+        </section>
+        <div class="sim-head sim-sub"><h2>Target sessions</h2>
+        <button class="secondary" id="new-sim">+ New session</button></div>
+        <div class="sim-sessions">${sims.length?sims.map((g,i)=>`
+          <button data-sim="${i}">
+            <span class="sim-name"><small>${eventInfo(g.size).short}${g.pinned?' · Pinned':''}</small><strong>${Solves.clean(g.name)}</strong></span>
+            <span><small>Target</small><strong>≤ ${duration(g.target)}</strong></span>
+            <span class="${g.lastRound?.hit?'met':''}"><small>Last Ao5</small><strong>${g.lastRound?.average??'—'}</strong></span>
+            <span><small>Round ${Math.floor(g.count/5)+1} · ${g.count%5}/5</small>
+              <span class="sim-track" aria-hidden="true">${Array.from({length:5},(_,j)=>`<i class="${j<g.count%5?'filled':''}"></i>`).join('')}</span></span>
+            ${icon('right')}</button>`).join(''):`
+            <div class="sim-empty">${icon('layers')}<div><strong>Set a target average</strong>
+            <p>Create a session to track five-solve rounds and see how often you hit your goal.</p></div></div>`}</div>`;
       host.querySelector('#new-sim').onclick=()=>Solves.sessions(size,true);
       host.querySelectorAll('[data-sim]').forEach(b=>b.onclick=()=>Solves.activate(sims[b.dataset.sim]));
     }
-    const content=mode==='sim'?host.querySelector('.sim-quick'):host;
-    if(content===host)host.replaceChildren();
-    content.insertAdjacentHTML('beforeend',`
-      ${mode==='sim'?'':`<h1>${title(mode)}</h1>`}
-      <p>${mode==='relay'?'2×2 → 3×3 → 4×4':info.name}${r.period?' · '+(mode==='weekly'?'Week of ':'')+r.period:''}</p>
+    if(mode==='relay')relayPanel(host,r);
+    else if(mode!=='sim')host.innerHTML=`
+      <h1>${title(mode)}</h1>
+      <p>${info.name}</p>
       <section><h2>${done?'Complete':pending?'In progress':'Ready to compete'}</h2><p>${description[mode]}</p>
       ${mode==='ranked'?`<div class="battle-bots">${bots.map((bot,i)=>`<button data-profile="${i}" aria-pressed="${i===r.profile}" ${pending?'disabled':''}>${bot.name}<b>${bot.style}</b></button>`).join('')}</div>
         <p id="bot-note"></p>`:''}
       ${mode==='ghost'?(ghosts.length?`<div class="battle-bots"><button data-target="${ghosts.reduce((min,row)=>Math.min(min,score(row)),Infinity)}" aria-pressed="true">Session PB<b>${Solves.best(ghosts.map(score),1)}</b></button><button data-target="${score(ghosts.at(-1))}" aria-pressed="false">Latest finish<b>${format(ghosts.at(-1))}</b></button></div>`:'<p>Finish a timed solve in this session to unlock a ghost.</p>'):''}
-      ${mode==='daily'?`<p class="comp-seq">${Solves.clean(r.sequences[0])}</p>`:''}
-      ${done&&r.period||mode==='ghost'&&!ghosts.length?'':`<button id="comp-start" class="primary">${icon('play')}${pending?'Resume · '+(rows.length+1)+' / '+n:done?'Start next '+(mode==='ranked'?'set':'run'):'Start'}</button>`}
+      ${mode==='ghost'&&!ghosts.length?'':`<button id="comp-start" class="primary">${icon('play')}${pending?'Resume · '+(rows.length+1)+' / '+n:done?'Start next '+(mode==='ranked'?'set':'run'):'Start'}</button>`}
       <button class="comp-back" data-act="page:timer">Free practice</button></section>
-      <section><h2>${rows.length} / ${n} ${mode==='relay'?'legs':n===1?'attempt':'attempts'}</h2>
+      <section><h2>${rows.length} / ${n} ${n===1?'attempt':'attempts'}</h2>
       ${summary(r)}
       ${rows.length?`<table><thead><tr><th>Event</th><th>You</th>${mode==='ranked'?'<th>'+bots[r.profile].name+'</th><th>Points</th>':mode==='ghost'?'<th>Ghost</th>':''}</tr></thead><tbody>
         ${rows.map(row=>`<tr><td>${eventInfo(row.size).short}</td><td>${format(row)}</td>${mode==='ranked'?`<td>${duration(row.bot)}</td><td>${delta(row)}</td>`:mode==='ghost'?'<td>'+duration(r.target)+'</td>':''}</tr>`).join('')}</tbody></table>`:''}
-      <p>Results are saved locally. Each attempt also appears in Solve history.</p></section>`);
+      <p>Results are saved locally. Each attempt also appears in Solve history.</p></section>`;
     let profile=r.profile;
     function choose(attr,button){
       host.querySelectorAll('[data-'+attr+']').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
@@ -162,8 +206,6 @@ const Competition = (() => {
     host.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>choose('target',b));
     const start=$('#comp-start');
     function begin(){
-      if(r.period!==period(mode))return show(mode);
-      if(mode==='daily' && load(mode).rows.length)return show(mode);
       if(done){
         if(mode==='ranked')r.rating=rating(r);
         r.rows=[];
@@ -172,23 +214,14 @@ const Competition = (() => {
       if(mode==='ghost')r.target=Number(host.querySelector('[data-target][aria-pressed=true]').dataset.target);
       Battle.stop();
       active=r;
-      if(mode!=='daily')save(r);
+      save(r);
       if(mode==='relay'){
         relayOrigin=timerEvent;
-        timerEvent=legs[r.rows.length];
+        timerEvent=r.legs[r.rows.length];
       }
       navigate('timer');
     }
-    if(start)start.onclick=()=>{
-      if(mode!=='daily'||!navigator.locks)return begin();
-      // Hold the event lock through the history write. Closing the tab releases it too.
-      navigator.locks.request(key(r),{ifAvailable:true},lock=>{
-        if(!start.isConnected)return;
-        if(!lock)return toast('Daily scramble is open in another tab.');
-        begin();
-        if(active===r)return new Promise(resolve=>{releaseDaily=resolve});
-      });
-    };
+    if(start)start.onclick=begin;
   }
   function badge(){
     if(!active)return;
@@ -206,13 +239,6 @@ const Competition = (() => {
     meter.value=Math.min(1,elapsed/Math.max(1,active.target));
     meter.classList.toggle('behind',meter.value===1);
   }
-  function canRecord(){
-    if(active?.mode!=='daily')return true;
-    if(active.period===period('daily')&&!load('daily').rows.length)return true;
-    navigate('competition','daily');
-    toast('This daily scramble has expired or was already completed.');
-    return false;
-  }
   function finish(size,attempt){
     if(!active||attempt.source==='Manual')return false;
     const r=active,{id,ms,penalty}=attempt;
@@ -225,7 +251,7 @@ const Competition = (() => {
       return true;
     }
     if(r.mode==='relay'){
-      timerEvent=legs[r.rows.length];
+      timerEvent=r.legs[r.rows.length];
       navigate('timer');
       return true;
     }
@@ -247,6 +273,6 @@ const Competition = (() => {
       }
     }
   });
-  return {modes,bots,botTime,show,badge,fixed,inspection,race,canRecord,finish,pause,inProgress:()=>!!active};
+  return {modes,bots,botTime,show,badge,inspection,race,finish,pause,inProgress:()=>!!active};
 })();
 

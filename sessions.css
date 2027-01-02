@@ -6,7 +6,7 @@ dialog.session-sheet {
   max-height: 91dvh;
   padding: 0 22px 22px;
   color: #faf9ff;
-  background: #100f1d;
+  background: var(--panel);
   margin: auto;
   border: 1px solid #ffffff21;
   border-radius: 24px;
@@ -21,13 +21,13 @@ dialog.session-sheet {
   justify-content: space-between;
   gap: 8px;
 }
-.session-sheet .ss-head { position: sticky; top: 0; z-index: 2; padding: 15px 0 12px; background: #100f1df7 }
+.session-sheet .ss-head { position: sticky; top: 0; z-index: 2; padding: 15px 0 12px; background: color-mix(in srgb, var(--panel) 97%, transparent) }
 .session-sheet h2 { margin: 0; font-size: clamp(18px,5vw,24px); font-weight: 700; letter-spacing: -.04em; outline: none }
 .session-sheet h2:first-child { font-size: 30px }
 .session-sheet h3 { margin: 23px 0 10px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .09em }
 .session-sheet .ss-head button { width: 36px; height: 36px; background: #ffffff0d; border-radius: 50%; flex: none }
 .session-sheet .ss-actions button, .session-sheet .ss-primary { padding: 0 14px; min-height: 42px; border-radius: 12px; font-size: 14px }
-.session-sheet #ss-export { color: var(--lime); background: #ad90ff19 }
+.session-sheet #ss-export { color: var(--lime); background: color-mix(in srgb, var(--lime) 10%, transparent) }
 .session-sheet .ss-primary { background: var(--lime); color: #17112d; font-weight: 700 }
 .session-sheet .ss-primary:enabled:hover { filter: brightness(1.12) }
 .session-sheet .ss-card, .session-sheet .ss-kinds, .session-sheet .ss-hero,
@@ -38,8 +38,8 @@ dialog.session-sheet {
   margin: 9px 0;
 }
 .session-sheet .ss-card { display: flex }
-.session-sheet .ss-card:has([aria-current=true]) { background: #30264c; border-color: #baa4ff87 }
-.session-sheet .ss-card:hover { border-color: #baa4ff70 }
+.session-sheet .ss-card:has([aria-current=true]) { background: #30264c; border-color: color-mix(in srgb, var(--lime) 53%, transparent) }
+.session-sheet .ss-card:hover { border-color: color-mix(in srgb, var(--lime) 44%, transparent) }
 .session-sheet [data-open], .session-sheet [data-kind] {
   flex: 1;
   width: 100%;
@@ -62,20 +62,23 @@ dialog.session-sheet {
 .session-sheet .ss-hero { padding: 20px 14px 14px; margin-top: 0; text-align: center }
 .session-sheet #ss-symbol svg { height: 52px; width: 52px; margin-bottom: 16px }
 .session-sheet .ss-hero p { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 12px 3px 0; text-align: left }
-.session-sheet input:not([type=checkbox]) { background: #100f1d; border: 1px solid var(--ss-edge); font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; text-align: center; width: 100% }
+.session-sheet input:not([type=checkbox]) { background: var(--panel); border: 1px solid var(--ss-edge); font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; text-align: center; width: 100% }
 .session-sheet .ss-hero input[name=name] { font-size: 19px; font-weight: 600 }
 .session-sheet .ss-line { padding: 8px 14px; min-height: 52px; font-size: 14px; font-weight: 550 }
 .session-sheet .ss-line input[name=target] { width: 108px }
 .session-sheet #ss-event { text-align: right; font-weight: 550; color: var(--lime) }
 .session-sheet .ss-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); padding: 0 12px 12px; gap: 6px }
 .session-sheet .ss-grid button { border: 1px solid transparent; border-radius: 10px; aspect-ratio: 1; background: #ffffff09; min-width: 0 }
-.session-sheet .ss-grid button[aria-pressed=true] { color: var(--lime); border-color: currentColor; background: #ba9aff24 }
+.session-sheet .ss-grid button[aria-pressed=true] { color: var(--lime); border-color: currentColor; background: color-mix(in srgb, var(--lime) 14%, transparent) }
 .session-sheet .ss-grid svg { width: 53%; max-width: 29px }
 .session-sheet input[role=switch] { appearance: none; cursor: pointer; border-radius: 18px; background: #545365; width: 44px; height: 26px; margin: 0; padding: 3px }
 .session-sheet input[role=switch]::after { content: ''; display: block; width: 20px; height: 20px; background: white; border-radius: 50% }
 .session-sheet input[role=switch]:checked { background: #895dec }
 .session-sheet input[role=switch]:checked::after { transform: translateX(18px) }
 .session-sheet form .ss-primary { width: 100%; margin-top: 6px; min-height: 46px }
+.session-sheet .ss-delete { color: #ffacb5; background: #ff56661a; border-radius: 12px; min-height: 44px; font-weight: 700 }
+.session-sheet form + .ss-delete { width: 100%; margin-top: 10px }
+.session-sheet .ss-warning { overflow-wrap: anywhere; line-height: 1.5 }
 .session-sheet [role=alert]:not(:empty) { color: #ffaeb4; margin-top: 12px }
 @media (max-width: 525px) {
   dialog.session-sheet { width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; max-height: 96dvh; padding: 0 15px max(16px,env(safe-area-inset-bottom)) }

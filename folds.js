@@ -55,7 +55,7 @@ document.addEventListener(
     }
     if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
       e.preventDefault();
-      const items = [...trigger.nextElementSibling.querySelectorAll('button')];
+      const items = [...trigger.nextElementSibling.querySelectorAll('button')].filter(item => item.offsetWidth);
       const idx = items.indexOf(document.activeElement);
       const next = e.key === 'ArrowDown' ? idx + 1 : idx < 0 ? items.length - 1 : idx - 1;
       items[(next + items.length) % items.length]?.focus();

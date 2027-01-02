@@ -31,7 +31,7 @@ window.TimerRecords = (() => {
   function update() {
     const output = document.querySelector('#nextAo5');
     if (!output) return;
-    const rows = Solves.rows(timerEvent);
+    const rows = Solves.visibleRows(timerEvent);
     output.hidden = eventInfo(timerEvent).count !== 5 || rows.length < 4;
     if (output.hidden) return;
     const input = output.querySelector('input');
@@ -83,6 +83,20 @@ window.TimerRecords = (() => {
     badge.setAttribute('role', 'status');
     app.append(badge);
     badge.textContent = '✦ Session PB · ' + records.join(' · ');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (let i=0;i<16;i++) {
+        const spark=document.createElement('i');
+        const x=(i-7.5)*14, rise=52+(i*31)%64;
+        spark.style.cssText='position:absolute;top:30%;left:50%;width:5px;height:9px;border-radius:2px;background:'+
+          ['var(--lime)','#8df0cc','#ffc17e','#ffaad2'][i%4];
+        badge.append(spark);
+        spark.animate([
+          {transform:'scale(0)',opacity:0},
+          {transform:`translate(${x}px,-${rise}px) rotate(${i*43}deg)`,opacity:1,offset:.47},
+          {transform:`translate(${x*1.5}px,20px) rotate(${i*79}deg)`,opacity:0}
+        ],{duration:900+i*23,delay:70+(i%3)*50,fill:'both',easing:'ease-out'});
+      }
+    }
     setTimeout(() => badge.remove(), 3400);
   }
 

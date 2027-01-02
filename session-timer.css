@@ -9,7 +9,7 @@
   padding: 7px 12px;
   border-radius: 14px;
   border: 1px solid #ffffff20;
-  background: #0e0b1e82;
+  background: color-mix(in srgb, var(--bg) 51%, transparent);
   color: var(--muted);
   font-size: clamp(12px,1.1vw,14px);
   font-variant-numeric: tabular-nums;

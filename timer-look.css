@@ -1,7 +1,7 @@
 #modal .timer-look {
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #1d193255;
+  background: color-mix(in srgb, var(--panel) 33%, transparent);
   padding: 12px;
   margin: 14px 0;
   min-width: 0;
@@ -11,7 +11,7 @@
   display: grid;
   place-items: center;
   height: 84px;
-  background: #100d20;
+  background: var(--bg);
   border-radius: 10px;
   margin-bottom: 10px;
 }
@@ -23,7 +23,7 @@
 }
 .look-preview span { font-size: .85em }
 #modal .timer-look label { min-width: 0; margin: 0 }
-#modal .timer-look select { background: #1d1932; padding: 8px }
+#modal .timer-look select { background: var(--panel); padding: 8px }
 #modal .timer-look .look-size, .look-colors, #modal .look-colors label {
   display: flex;
   align-items: center;
@@ -56,4 +56,18 @@
 }
 @media (max-height: 540px) {
   .focus-timer #timerApp:has(#wirebar) #readout[data-effect] { --base-size: 18vh }
+}
+#modal .timer-look .look-glow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 12px;
+  cursor: pointer;
+}
+.look-glow input { width: 17px; height: 17px; margin: 0 }
+#readout[data-glow="true"], .look-preview [data-glow="true"] {
+  text-shadow: 0 0 .28em color-mix(in srgb, var(--lime) 48%, transparent);
+}
+#readout[data-glow="false"], .look-preview [data-glow="false"] {
+  text-shadow: none !important;
 }

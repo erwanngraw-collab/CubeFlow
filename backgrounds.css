@@ -6,14 +6,14 @@
   position: relative;
   height: 96px;
   overflow: hidden;
-  border: 1px solid #c8b4ff33;
+  border: 1px solid color-mix(in srgb, var(--lime) 20%, transparent);
   border-radius: 12px;
 }
 .sky-preview .cf-sky { position: absolute; inset: 0 }
 .sky-preview span { position: relative; font-size: 30px; color: white; font-weight: 650; letter-spacing: -.04em }
 #modal .sky-settings .opt-row { gap: 9px; flex-wrap: wrap }
-#modal .sky-settings label { flex: 1 0 100px; margin: 10px 0 0 }
-#modal .sky-settings select { padding: 9px 5px; margin-top: 5px; background: #1d1932 }
+#modal .sky-settings label { min-width: 0; flex: 1 0 100px; margin: 10px 0 0 }
+#modal .sky-settings select { padding: 9px 5px; margin-top: 5px; background: var(--panel) }
 .cf-sky[data-design="Stars"] canvas:nth-child(n+2),
 .cf-sky[data-design="Grid"] canvas,
 .cf-sky[data-design="Gradient"] canvas { display: none }
@@ -26,9 +26,9 @@
 
 }
 .cf-sky[data-design="Grid"]::before {
-  --line: #c8b4ff36 1px, transparent 1px;
-  background: linear-gradient(30deg, transparent 49%, #c8b4ff36 50%, transparent 51%),
-              linear-gradient(150deg, transparent 49%, #c8b4ff36 50%, transparent 51%),
+  --line: color-mix(in srgb, var(--lime) 21%, transparent) 1px, transparent 1px;
+  background: linear-gradient(30deg, transparent 49%, color-mix(in srgb, var(--lime) 21%, transparent) 50%, transparent 51%),
+              linear-gradient(150deg, transparent 49%, color-mix(in srgb, var(--lime) 21%, transparent) 50%, transparent 51%),
               linear-gradient(90deg, var(--line));
   background-size: 96px 55.43px, 96px 55.43px, 48px 100%;
   mask-image: radial-gradient(ellipse, transparent 12%, black 85%);
@@ -41,7 +41,7 @@
   position: absolute;
   inset: -12%;
   background:
-    radial-gradient(ellipse 58% 55% at 21% 6%, transparent 50%, #896cff2b 69%, #b58dff70 74%, transparent 85%),
+    radial-gradient(ellipse 58% 55% at 21% 6%, transparent 50%, #896cff2b 69%, color-mix(in srgb, var(--lime) 44%, transparent) 74%, transparent 85%),
     radial-gradient(ellipse 54% 69% at 88% 103%, transparent 48%, #308aff66 69%, transparent 83%);
 }
 .cf-sky[data-design="Aurora"]::after {
@@ -96,7 +96,7 @@ body.timing #atmo canvas, body.timing #atmo::before, body.timing #atmo::after { 
   .cf-sky canvas, .cf-sky::before, .cf-sky::after { animation: none !important }
 }
 
-#modal .sky-settings .opt-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 12px }
+#modal .sky-settings .opt-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 8px }
 #modal .sky-settings select:disabled { opacity: .55 }
 #modal .sky-theme label { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; color: white; font-weight: 600; cursor: pointer }
 .sky-theme small { color: var(--muted); font-size: 12px }
@@ -133,3 +133,44 @@ html.monochrome {
 .monochrome .primary { color: #050505; background: #fff; box-shadow: none }
 .monochrome select, .monochrome #modal .sky-settings select { background: #171717; color: white; border-color: #444 }
 
+.site-colors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border: none;
+  padding: 0;
+  margin: 14px 0;
+  min-width: 0;
+}
+.site-colors legend { padding: 0 0 10px; font-weight: 600 }
+#modal .site-colors button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 5px;
+}
+.site-colors button::before {
+  content: '';
+  background: var(--swatch);
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+}
+#modal .site-colors button:is(:hover,[aria-pressed="true"]) {
+  border-color: var(--swatch);
+  background: color-mix(in srgb, var(--swatch) 13%, var(--bg));
+}
+.site-colors button[aria-pressed="true"]::before {
+  content: '✓';
+  color: #07111a;
+  font: bold 12px/15px sans-serif;
+}
+@media (max-width: 420px) {
+  .site-colors { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}

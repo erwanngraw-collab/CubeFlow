@@ -7,6 +7,7 @@ const timerEvents = [
   ['clock', 'Clock', 0, 15], ['minx', 'Megaminx', 0, 100],
   ['pyram', 'Pyraminx', 0, 10], ['skewb', 'Skewb', 0, 10],
   ['sq1', 'Square-1', 0, 25],
+  ['fto', 'FTO (Face-Turning Octahedron)', 0, 60, 'FTO'],
   ['333bf', '3×3 Blindfolded', 3, 90, '3BLD'],
   ['444bf', '4×4 Blindfolded', 4, 240, '4BLD'],
   ['555bf', '5×5 Blindfolded', 5, 300, '5BLD'],
@@ -22,6 +23,7 @@ const eventNotes = {
   minx: 'Keep the top layer fixed for R and D turns. ++ and -- are two steps in opposite directions.',
   pyram: 'Uppercase letters turn layers. Lowercase letters turn only the tips.',
   skewb: 'Each letter turns a corner by 120°. A prime reverses the turn.',
+  fto: 'Turn the named face 120° clockwise as viewed head-on. A prime reverses the turn. BL and BR mean back left and back right.',
   sq1: 'Each pair turns the top and bottom in 30° steps. A slash turns the right half by 180°.',
 };
 
@@ -58,8 +60,10 @@ function cubeNetState(seq, n) {
       stickers.push({p, normal, face});
     }
   }
-  for (const move of seq.split(/\s+/)) {
-    const [,width,letter,wide,suffix] = /^(\d?)([RLUDFBxyz])(w?)(['2]?)$/.exec(move);
+  for (const move of seq.match(/\S+/g) || []) {
+    const slice = 'MES'.includes(move[0]);
+    const faceMove = slice ? ({M:'L',E:'D',S:'F'})[move[0]]+move.slice(1) : move;
+    const [,width,letter,wide,suffix] = /^(\d?)([RLUDFBxyz])(w?)(['2]?)$/.exec(faceMove);
     const rotation = 'xyz'.indexOf(letter);
     const axis = rotation >= 0 ? rotation : faces.indexOf(letter)%3;
     const positive = faces.indexOf(letter)<3;
@@ -67,7 +71,7 @@ function cubeNetState(seq, n) {
     const a=(axis+1)%3, b=(axis+2)%3;
     const turns = suffix==='2' ? 2 : positive === (suffix!=="'") ? 1 : 3;
     for (const {p,normal} of stickers) {
-      if ((positive ? m-p[axis] : p[axis]) >= depth) continue;
+      if (slice ? p[axis]!==1 : (positive ? m-p[axis] : p[axis]) >= depth) continue;
       for (let k=0;k<turns;k++) {
         [p[a],p[b]] = [p[b],m-p[a]];
         [normal[a],normal[b]] = [normal[b],-normal[a]];

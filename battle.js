@@ -121,5 +121,14 @@ const Battle = (() => {
     }
     if (changed) { save(size); timer(); }
   });
-  return { mount, timer, finish, undo, stop:()=>{active=null} };
+  function removeAttempts(size,rows) {
+    const match=matches[size];
+    if (!match.rounds.length) return;
+    const ids=new Set(rows.map(r=>r.id));
+    const remaining=match.rounds.filter(r=>!ids.has(r.id));
+    if (remaining.length===match.rounds.length) return;
+    match.rounds=remaining;
+    save(size);
+  }
+  return { mount, timer, finish, undo, removeAttempts, stop:()=>{active=null} };
 })();

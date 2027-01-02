@@ -15,14 +15,14 @@
   min-width: 66px;
   min-height: 42px;
   border: 1px solid #ffffff33;
-  background: #211d38de;
+  background: color-mix(in srgb, var(--panel) 87%, transparent);
   border-radius: 13px;
   padding: 8px 16px;
   font-size: 14px;
   font-weight: 600;
 }
 #quickSolve button:disabled { opacity: .55; cursor: default }
-#quickSolve button:enabled:hover, [data-t="cancel-inspection"]:hover { background: #393052 }
+#quickSolve button:enabled:hover, [data-t="cancel-inspection"]:hover { background: var(--surface) }
 #quickSolve [aria-pressed="true"] { background: var(--lime); color: #120b21 }
 #quickSolve [data-t="delete"] { color: #ffb0b6 }
 #timerApp[data-phase="inspection"] [data-t="cancel-inspection"] {
@@ -41,7 +41,7 @@
 #fold-more strong {
   display: block;
   padding: 12px 12px 5px;
-  color: #c5abff;
+  color: var(--lime);
   font-size: 11px;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -50,8 +50,8 @@
   align-items: start;
 }
 .time-cards section {
-  border-color: #e9e1ff1a;
-  background: linear-gradient(120deg, #29234496, #16152e99);
+  border-color: color-mix(in srgb, var(--soft) 10%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--surface) 59%, transparent), color-mix(in srgb, var(--panel) 60%, transparent));
 }
 .time-cards .card-toggle {
   display: flex;
@@ -62,7 +62,7 @@
   font: inherit;
   color: inherit;
 }
-.card-toggle svg { width: 18px; color: #c5abff; }
+.card-toggle svg { width: 18px; color: var(--lime); }
 .card-toggle svg:last-child { width: 14px; }
 .card-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
 .time-cards .time-head > :not(.card-toggle) { margin-left: 0; }
@@ -142,7 +142,7 @@
 .focus-columns { color: var(--lime); background: #ffffff0b; font-weight: 600 }
 .focus-list { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; min-height: 0; line-height: 2 }
 #timerApp #focusFive button { border-top: 1px solid #ffffff10 }
-#timerApp #focusFive button:first-child { background: #c8b4ff15 }
+#timerApp #focusFive button:first-child { background: color-mix(in srgb, var(--lime) 8%, transparent) }
 #timerApp #focusFive button:hover { background: #ffffff20 }
 .focus-timer:not(.timing) .time-stage { overflow-y: auto; justify-content: safe center }
 @media (min-width:761px), (orientation:landscape) {
