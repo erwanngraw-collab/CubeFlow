@@ -287,6 +287,7 @@ function navigate(p, panel = '') {
   }
   if (p === 'history') Solves.history(timerEvent);
   if (p === 'statistics') Statistics.show(timerEvent, {panel});
+  $('#tools').insertAdjacentHTML('afterbegin', btn('search', 'Search CubeFlow', 'site-search'));
   document.title =
     `Cubeflow · ${p==='training'?'3×3':eventInfo(selected).short} · ` +
     (p === 'library' ? 'Algorithm Library' : p[0].toUpperCase() + p.slice(1));
@@ -297,20 +298,35 @@ function navigate(p, panel = '') {
 }
 const shapes = ['U', 'H', 'Pi', 'Sune', 'Anti-Sune', 'T', 'L', 'Oriented'];
 const hasShapes = (set) => puzzle === 2 && ['CLL', 'EG-1', 'EG-2'].includes(set);
+// Sets without named families use small batches in the library's original order.
+function libraryGroups() {
+  const rows = CASES.filter(c => c.set === tab);
+  const groups = new Map();
+  const single = rows.every(c => c.group === rows[0].group);
+  if (hasShapes(tab)) for (const name of shapes) groups.set(name, []);
+  rows.forEach((c, i) => {
+    const first = i - i % 6;
+    const name = !single ? c.group : rows.length <= 8 ? c.name :
+      `Cases ${first + 1}–${Math.min(first + 6, rows.length)}`;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(c);
+  });
+  return groups;
+}
+let caseGroups;
 function shapeBar() {
-  if (!hasShapes(tab)) return '';
-  const rows = CASES.filter((c) => c.set === tab);
-  return (
-    '<div class="shapes" role="group" aria-label="Case subsets">' +
-    ['', ...shapes]
-      .map((shape) => {
-        const matches = shape ? rows.filter((c) => c.group === shape) : rows;
-        const diagram = shape ? Cube.diagram({ ...matches[0], set: 'OLL' }) : icon('grid');
-        return `<button data-act="shape:${shape}" aria-pressed="${group === shape}"><span aria-hidden="true">${diagram}</span><b>${shape || 'All'}</b><small>${matches.length}</small></button>`;
-      })
-      .join('') +
-    '</div>'
-  );
+  caseGroups = libraryGroups();
+  const rows = [...caseGroups.values()].flat();
+  const tiles = [['',rows], ...caseGroups].map(([name, cases]) => {
+    const first = cases[0];
+    const diagram = !name ? icon('grid') : hasShapes(tab)
+      ? Cube.diagram({...first, set:'OLL'}) : cardDiagram(first,record(first).index);
+    const label = puzzle === 3 && tab === 'OLL' && name === 'Edges oriented' ? 'OCLL' : name;
+    return `<button data-act="shape:${name}" aria-pressed="${group === name}">
+      <span aria-hidden="true">${diagram}</span><b>${label || 'All'}</b><small></small></button>`;
+  });
+  return `<div class="subset-title">Filter by group <span>Learned / total</span></div>
+    <div class="shapes case-groups" role="group" aria-label="Case subsets">${tiles.join('')}</div>`;
 }
 function learningHeader(action = '') {
   const links = [['library', 'Library'], ['saved', 'Saved'], ['progress', 'Learning progress']];
@@ -358,10 +374,6 @@ function library() {
         ${icon('grid')}<b>${x}</b><small></small><progress max="${count(x)}" aria-label="${x} learned"></progress>
       </button>`).join('')}</div>
     ${hints[tab] ? `<p class="set-hint">${hints[tab]}</p>` : ''}
-    ${['Advanced F2L','ZBLL'].includes(tab) ? `<div class="alg-quick case-groups" role="group" aria-label="${tab==='ZBLL'?'ZBLL family':'Target slot'}">
-      ${['',...new Set(CASES.filter(c=>c.set===tab).map(c=>c.group))].map(g=>
-        `<button data-act="shape:${g}">${g || (tab==='ZBLL'?'All families':'All slots')}</button>`).join('')}
-    </div>` : ''}
     ${trappedFilters()}
     <div class="alg-tools">
       <label class="search">${icon('search')}<input type="search" placeholder="Search cases or moves" aria-label="Search cases or moves" id="search"><kbd>/</kbd></label>
@@ -391,7 +403,7 @@ const searchIndex = new WeakMap();
 function searchText(c) {
   if (!searchIndex.has(c)) {
     searchIndex.set(c,{
-      labels:[c.name,c.id,c.group,c.kind || ''].map(norm).join('\n'),
+      labels:[c.name,c.id,c.group,c.kind || '',c.group === 'Edges oriented' ? 'OCLL' : ''].map(norm).join('\n'),
       moves:c.algs.map(compactMoves).join('\n'),
     });
   }
@@ -399,13 +411,14 @@ function searchText(c) {
 }
 const caseNameOrder = new Intl.Collator('en', {numeric:true});
 function filtered() {
+  const selectedCases = new Set(caseGroups.get(group));
   const q = norm(query);
   const moves = compactMoves(query);
   const due = status === 'Due for review' ? new Set(dueCases(db.mode || 'Execution')) : null;
   let rows = CASES.filter(
     (c) =>
       c.set === tab &&
-      (!group || group === c.group) &&
+      (!group || selectedCases.has(c)) &&
       (!trapped || trapped === c.kind) &&
       (due ? due.has(c) : !status || status === record(c).status) &&
       (!savedOnly || record(c).saved) &&
@@ -434,8 +447,15 @@ function updateLibraryControls(n) {
   for (const button of document.querySelectorAll('.alg-quick [data-act^="quick:"]'))
     button.setAttribute('aria-pressed', button.dataset.act === 'quick:' + status);
   document
-    .querySelectorAll('.shapes button, .case-groups button')
-    .forEach((b) => b.setAttribute('aria-pressed', b.dataset.act === 'shape:' + group));
+    .querySelectorAll('.shapes button')
+    .forEach(b => {
+      const name = b.dataset.act.slice(6);
+      const rows = name ? caseGroups.get(name) : [...caseGroups.values()].flat();
+      const learned = rows.filter(c => db.records[c.id]?.status === 'Learned').length;
+      b.setAttribute('aria-pressed', name === group);
+      b.querySelector('small').textContent = learned + '/' + rows.length;
+      b.title = (name || 'All') + ' · ' + learned + ' of ' + rows.length + ' learned';
+    });
   updateTrappedFilters();
   $('#filter').classList.toggle('on', !!n);
   $('#filter').innerHTML = icon('filter') + ' Filters' + (n ? ' (' + n + ')' : '');
@@ -629,7 +649,7 @@ const options = (arr, chosen) =>
 function filter() {
   dialog(
     'Filter ' + tab,
-    `<label>Case group<select id="group"><option value="">All groups</option>${options([...new Set(CASES.filter((c) => c.set === tab).map((c) => c.group))], group)}</select></label>
+    `<label>Case group<select id="group"><option value="">All groups</option>${options([...caseGroups.keys()], group)}</select></label>
  ${tab === 'Advanced F2L' ? `<label>Trapped pieces<select id="trapped"><option value="">All types</option>${options(trappedKinds, trapped)}</select></label>` : ''}
  <label>Status<select id="status"><option value="">All statuses</option>${options(['New', 'Learning', 'Learned', 'Due for review'], status)}</select></label>
  <label>Sort by<select id="order"><option value="">Case order</option>${options(['Fewest moves', 'Name'], order)}</select></label>
@@ -642,6 +662,9 @@ async function action(a, el) {
   const [key, value] = a.split(':'),
     c = byId(el.closest('[data-id]')?.dataset.id);
   switch (key) {
+    case 'site-search':
+      siteSearch();
+      break;
     case 'free-practice':
       Battle.stop();
       Competition.pause();
@@ -683,7 +706,7 @@ async function action(a, el) {
       cards();
       break;
     case 'shape':
-      group = value;
+      group = group === a.slice(6) ? '' : a.slice(6);
       cards();
       break;
     case 'drillShape':

@@ -35,6 +35,8 @@ with sync_playwright() as p:
     key('Space', delay=480)
     timer = t.locator('#timerApp')
     expect(timer).to_have_attribute('data-phase', 'running')
+    key('l')
+    expect(timer).to_have_attribute('data-phase', 'running')
     t.wait_for_timeout(150)
     key('Backspace')
     expect(timer).to_have_attribute('data-phase', 'idle')
@@ -56,7 +58,9 @@ with sync_playwright() as p:
     field.press('Backspace')
     expect(field).to_have_value('12')
     key('Escape')
-    for shortcut in ['p', 'u', 'l', 's']:
+    key('l')
+    expect(t.locator('dialog[open]')).to_have_count(0)
+    for shortcut in ['p', 'u', 's']:
         key(shortcut)
         expect(t.locator('dialog[open]')).to_be_visible()
         key('Escape')

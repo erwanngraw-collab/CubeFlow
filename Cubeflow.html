@@ -4083,8 +4083,67 @@ body.hide #cards .puzzle-case :is(.case-setup,.notation,.case-alternatives) { di
 body.extended-puzzle #cards .puzzle-case { contain-intrinsic-block-size:auto 306px }
 
 </style>
+    <style>
+.skip-main, #back-top, #storage-banner {
+  position: fixed;
+  z-index: 80;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 16px;
+  box-shadow: 0 6px 30px #0005;
+}
+.skip-main { top: 10px; left: 12px; padding: 12px 18px; z-index: 500 }
+.skip-main:not(:focus) { transform: translateY(-160%) }
+#main { scroll-margin-top: 90px; outline: none }
+#reading-progress { position: fixed; inset: 0 0 auto; height: 3px; background: var(--lime); transform: scaleX(0); transform-origin: left; z-index: 200; pointer-events: none }
+#back-top { bottom: 22px; right: 18px; width: 44px; height: 44px; color: var(--soft); border-radius: 50% }
+#storage-banner:not([hidden]) { display:flex; align-items:center; gap:16px; bottom:16px; left:16px; padding:16px; width:min(425px, calc(100% - 88px)); font-size:14px }
+#storage-banner p { font-size:12px; color:var(--muted); margin-top:5px; line-height:1.5 }
+#storage-banner button { flex: none }
+#back-top[hidden], #storage-banner[hidden], body:is(.timing,.focus-timer) :is(#storage-banner,#back-top,#reading-progress,.skip-main) { display:none }
+#site-loading { position:fixed; inset:0; z-index:300; background:var(--bg); display:grid; place-content:center; justify-items:center; gap:16px; color:var(--soft) }
+#site-loading:before { content:""; width:24px; height:24px; border:3px solid var(--line); border-top-color:var(--lime); border-radius:50% }
+#site-query { width:100%; padding:13px; background:var(--bg); border:1px solid var(--line); border-radius:12px; margin:12px 0 }
+#site-results { max-height: min(52vh,460px); overflow:auto; overscroll-behavior:contain; padding:5px; color:var(--muted) }
+#site-results button { width:100%; justify-content:space-between; text-align:left; padding:12px; border-radius:10px; color:white }
+#site-results small { text-align:right; color:var(--muted) }
+#site-results button:is(:hover,:focus-visible), #back-top:hover { background:var(--surface); color:var(--lime) }
+.subset-title { display:flex; gap:12px; align-items:baseline; margin:14px 0 10px; font-size:14px; font-weight:650 }
+.subset-title span { font-size:12px; font-weight:450; color:var(--muted) }
+.shapes.case-groups { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:18px 9px; overflow:visible; margin-bottom:28px }
+.shapes.case-groups button { display:grid; position:relative; grid-template-columns:100%; grid-template-rows:36px auto; align-content:start; gap:6px; padding:9px 4px 17px; min-width:0; font-size:12px; line-height:1.25; white-space:normal; overflow-wrap:anywhere; border:1px solid var(--line); border-radius:12px }
+.shapes.case-groups span { width:100%; height:36px }
+.shapes.case-groups svg { max-width:100%; height:36px; width:auto }
+.shapes.case-groups button:first-child svg { width:23px }
+.shapes.case-groups small { display:block; width:max-content; white-space:nowrap; position:absolute; bottom:-9px; left:50%; transform:translateX(-50%); border:1px solid var(--line); background:var(--bg); padding:2px 7px; font-size:11px; font-weight:600; border-radius:8px; color:var(--soft); font-variant-numeric:tabular-nums }
+.shapes.case-groups button[aria-pressed=true] { background:var(--surface); color:var(--soft); border-color:var(--lime) }
+.shapes.case-groups [aria-pressed=true] small { color:var(--bg); background:var(--lime) }
+@media (hover:hover) {
+  .shapes.case-groups button:hover, #cards .card:hover, #back-top:hover { border-color:var(--lime) }
+  .shapes.case-groups button:hover, #back-top:hover { transform:translateY(-2px) }
+}
+@keyframes site-spin { to { transform:rotate(360deg) } }
+@keyframes site-enter { from { opacity:0; translate:0 4px } }
+@media (prefers-reduced-motion:no-preference) {
+  #site-loading:before { animation:site-spin .7s linear infinite }
+  #cards .card, #storage-banner, #back-top, #site-results { animation:site-enter .19s ease-out }
+}
+@media (prefers-reduced-motion:reduce) {
+  .shapes.case-groups button:hover, #back-top:hover { transform:none }
+}
+@media (max-width:600px) {
+  .shapes.case-groups { grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:16px 6px }
+  .shapes.case-groups button { font-size:11px }
+  #storage-banner:not([hidden]) { left:8px; bottom:8px; width:calc(100% - 70px); gap:8px; padding:10px }
+  #back-top { right:9px }
+}
+
+</style>
 </head>
   <body>
+    <a class="skip-main" href="#main">Skip to content</a>
+    <div id="reading-progress" aria-hidden="true"></div>
+    <div id="site-loading" role="status">Loading CubeFlow</div>
     <header>
       <div class="wrap bar">
         <a class="brand" href="#timer" aria-label="Cubeflow home"
@@ -4103,7 +4162,14 @@ body.extended-puzzle #cards .puzzle-case { contain-intrinsic-block-size:auto 306
         <div id="tools"></div>
       </div>
     </header>
-    <main class="wrap" id="main"></main>
+    <main class="wrap" id="main" tabindex="-1"></main>
+    <aside id="storage-banner" aria-label="Cookies and storage" hidden>
+      <div><strong>Cookies &amp; storage</strong><p>CubeFlow saves your solves, progress and preferences in this browser. No tracking cookies.</p></div>
+      <button class="primary">Got it</button>
+    </aside>
+    <button id="back-top" aria-label="Back to top" title="Back to top" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+    </button>
     <dialog id="modal"></dialog>
     <div id="toast" role="status"></div>
     <script>
@@ -8733,7 +8799,6 @@ const idleKeys = [
   ['I', 'Toggle inspection', 'inspect'],
   ['S', 'Manage sessions', 'sessions'],
   ['E', 'Enter a time manually', 'manual'],
-  ['L', 'View last solve', 'edit'],
   ['2', 'Toggle +2 on last solve', 'plus'],
   ['D', 'Toggle DNF on last solve', 'dnf'],
 ];
@@ -12458,6 +12523,7 @@ function navigate(p, panel = '') {
   }
   if (p === 'history') Solves.history(timerEvent);
   if (p === 'statistics') Statistics.show(timerEvent, {panel});
+  $('#tools').insertAdjacentHTML('afterbegin', btn('search', 'Search CubeFlow', 'site-search'));
   document.title =
     `Cubeflow · ${p==='training'?'3×3':eventInfo(selected).short} · ` +
     (p === 'library' ? 'Algorithm Library' : p[0].toUpperCase() + p.slice(1));
@@ -12468,20 +12534,35 @@ function navigate(p, panel = '') {
 }
 const shapes = ['U', 'H', 'Pi', 'Sune', 'Anti-Sune', 'T', 'L', 'Oriented'];
 const hasShapes = (set) => puzzle === 2 && ['CLL', 'EG-1', 'EG-2'].includes(set);
+// Sets without named families use small batches in the library's original order.
+function libraryGroups() {
+  const rows = CASES.filter(c => c.set === tab);
+  const groups = new Map();
+  const single = rows.every(c => c.group === rows[0].group);
+  if (hasShapes(tab)) for (const name of shapes) groups.set(name, []);
+  rows.forEach((c, i) => {
+    const first = i - i % 6;
+    const name = !single ? c.group : rows.length <= 8 ? c.name :
+      `Cases ${first + 1}–${Math.min(first + 6, rows.length)}`;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(c);
+  });
+  return groups;
+}
+let caseGroups;
 function shapeBar() {
-  if (!hasShapes(tab)) return '';
-  const rows = CASES.filter((c) => c.set === tab);
-  return (
-    '<div class="shapes" role="group" aria-label="Case subsets">' +
-    ['', ...shapes]
-      .map((shape) => {
-        const matches = shape ? rows.filter((c) => c.group === shape) : rows;
-        const diagram = shape ? Cube.diagram({ ...matches[0], set: 'OLL' }) : icon('grid');
-        return `<button data-act="shape:${shape}" aria-pressed="${group === shape}"><span aria-hidden="true">${diagram}</span><b>${shape || 'All'}</b><small>${matches.length}</small></button>`;
-      })
-      .join('') +
-    '</div>'
-  );
+  caseGroups = libraryGroups();
+  const rows = [...caseGroups.values()].flat();
+  const tiles = [['',rows], ...caseGroups].map(([name, cases]) => {
+    const first = cases[0];
+    const diagram = !name ? icon('grid') : hasShapes(tab)
+      ? Cube.diagram({...first, set:'OLL'}) : cardDiagram(first,record(first).index);
+    const label = puzzle === 3 && tab === 'OLL' && name === 'Edges oriented' ? 'OCLL' : name;
+    return `<button data-act="shape:${name}" aria-pressed="${group === name}">
+      <span aria-hidden="true">${diagram}</span><b>${label || 'All'}</b><small></small></button>`;
+  });
+  return `<div class="subset-title">Filter by group <span>Learned / total</span></div>
+    <div class="shapes case-groups" role="group" aria-label="Case subsets">${tiles.join('')}</div>`;
 }
 function learningHeader(action = '') {
   const links = [['library', 'Library'], ['saved', 'Saved'], ['progress', 'Learning progress']];
@@ -12529,10 +12610,6 @@ function library() {
         ${icon('grid')}<b>${x}</b><small></small><progress max="${count(x)}" aria-label="${x} learned"></progress>
       </button>`).join('')}</div>
     ${hints[tab] ? `<p class="set-hint">${hints[tab]}</p>` : ''}
-    ${['Advanced F2L','ZBLL'].includes(tab) ? `<div class="alg-quick case-groups" role="group" aria-label="${tab==='ZBLL'?'ZBLL family':'Target slot'}">
-      ${['',...new Set(CASES.filter(c=>c.set===tab).map(c=>c.group))].map(g=>
-        `<button data-act="shape:${g}">${g || (tab==='ZBLL'?'All families':'All slots')}</button>`).join('')}
-    </div>` : ''}
     ${trappedFilters()}
     <div class="alg-tools">
       <label class="search">${icon('search')}<input type="search" placeholder="Search cases or moves" aria-label="Search cases or moves" id="search"><kbd>/</kbd></label>
@@ -12562,7 +12639,7 @@ const searchIndex = new WeakMap();
 function searchText(c) {
   if (!searchIndex.has(c)) {
     searchIndex.set(c,{
-      labels:[c.name,c.id,c.group,c.kind || ''].map(norm).join('\n'),
+      labels:[c.name,c.id,c.group,c.kind || '',c.group === 'Edges oriented' ? 'OCLL' : ''].map(norm).join('\n'),
       moves:c.algs.map(compactMoves).join('\n'),
     });
   }
@@ -12570,13 +12647,14 @@ function searchText(c) {
 }
 const caseNameOrder = new Intl.Collator('en', {numeric:true});
 function filtered() {
+  const selectedCases = new Set(caseGroups.get(group));
   const q = norm(query);
   const moves = compactMoves(query);
   const due = status === 'Due for review' ? new Set(dueCases(db.mode || 'Execution')) : null;
   let rows = CASES.filter(
     (c) =>
       c.set === tab &&
-      (!group || group === c.group) &&
+      (!group || selectedCases.has(c)) &&
       (!trapped || trapped === c.kind) &&
       (due ? due.has(c) : !status || status === record(c).status) &&
       (!savedOnly || record(c).saved) &&
@@ -12605,8 +12683,15 @@ function updateLibraryControls(n) {
   for (const button of document.querySelectorAll('.alg-quick [data-act^="quick:"]'))
     button.setAttribute('aria-pressed', button.dataset.act === 'quick:' + status);
   document
-    .querySelectorAll('.shapes button, .case-groups button')
-    .forEach((b) => b.setAttribute('aria-pressed', b.dataset.act === 'shape:' + group));
+    .querySelectorAll('.shapes button')
+    .forEach(b => {
+      const name = b.dataset.act.slice(6);
+      const rows = name ? caseGroups.get(name) : [...caseGroups.values()].flat();
+      const learned = rows.filter(c => db.records[c.id]?.status === 'Learned').length;
+      b.setAttribute('aria-pressed', name === group);
+      b.querySelector('small').textContent = learned + '/' + rows.length;
+      b.title = (name || 'All') + ' · ' + learned + ' of ' + rows.length + ' learned';
+    });
   updateTrappedFilters();
   $('#filter').classList.toggle('on', !!n);
   $('#filter').innerHTML = icon('filter') + ' Filters' + (n ? ' (' + n + ')' : '');
@@ -12800,7 +12885,7 @@ const options = (arr, chosen) =>
 function filter() {
   dialog(
     'Filter ' + tab,
-    `<label>Case group<select id="group"><option value="">All groups</option>${options([...new Set(CASES.filter((c) => c.set === tab).map((c) => c.group))], group)}</select></label>
+    `<label>Case group<select id="group"><option value="">All groups</option>${options([...caseGroups.keys()], group)}</select></label>
  ${tab === 'Advanced F2L' ? `<label>Trapped pieces<select id="trapped"><option value="">All types</option>${options(trappedKinds, trapped)}</select></label>` : ''}
  <label>Status<select id="status"><option value="">All statuses</option>${options(['New', 'Learning', 'Learned', 'Due for review'], status)}</select></label>
  <label>Sort by<select id="order"><option value="">Case order</option>${options(['Fewest moves', 'Name'], order)}</select></label>
@@ -12813,6 +12898,9 @@ async function action(a, el) {
   const [key, value] = a.split(':'),
     c = byId(el.closest('[data-id]')?.dataset.id);
   switch (key) {
+    case 'site-search':
+      siteSearch();
+      break;
     case 'free-practice':
       Battle.stop();
       Competition.pause();
@@ -12854,7 +12942,7 @@ async function action(a, el) {
       cards();
       break;
     case 'shape':
-      group = value;
+      group = group === a.slice(6) ? '' : a.slice(6);
       cards();
       break;
     case 'drillShape':
@@ -13343,6 +13431,113 @@ document.addEventListener('keydown', (e) => {
     }
   }
 });
+
+</script>
+    <script>
+$('#site-loading').remove();
+const banner = $('#storage-banner');
+try { banner.hidden = !!localStorage.getItem('cfStorageNotice'); }
+catch { banner.hidden = false; }
+banner.querySelector('button').onclick = () => {
+  banner.hidden = true;
+  try { localStorage.setItem('cfStorageNotice','1'); } catch {}
+};
+
+const backTop = $('#back-top');
+const reading = $('#reading-progress');
+function updateScroll() {
+  const height = document.documentElement.scrollHeight - innerHeight;
+  reading.style.transform = 'scaleX(' + (height > 0 ? Math.min(1, Math.max(0, scrollY / height)) : 0) + ')';
+  backTop.hidden = scrollY < 320;
+}
+window.addEventListener('scroll', updateScroll, {passive:true});
+window.addEventListener('resize', updateScroll);
+new ResizeObserver(updateScroll).observe(document.body);
+backTop.onclick = () => {
+  main.focus({preventScroll:true});
+  window.scrollTo({top:0, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+};
+$('.skip-main').onclick = e => {
+  e.preventDefault();
+  main.focus();
+  main.scrollIntoView();
+};
+
+function siteSearch() {
+  const links = [
+    ['Timer','page:timer'], ['Algorithms','page:library'], ['Settings','settings'],
+    ['History','page:history'], ['Statistics','page:statistics'], ['Saved algorithms','page:saved'],
+    ['Learning progress','page:progress'], ['Custom practice','page:trainer'],
+    ['Achievement badges','page:badges'], ['Daily quests','page:quests'],
+    ['Practice streaks','page:streaks'], ['2027 Goals','page:goals'], ['Casual battle','page:battle'],
+    ...[['training',Training.modes],['competition',Competition.modes],['statistics',Statistics.panels]]
+      .flatMap(([key,items]) => items.map(([id,label]) => [label,key+':'+id]))
+  ];
+  dialog('Search CubeFlow', `<input id="site-query" type="search" aria-label="Search CubeFlow" placeholder="Pages, puzzles, cases or moves" autocomplete="off">
+    <div id="site-results" aria-live="polite"></div>`);
+  const input = $('#site-query'), list = $('#site-results');
+  function render() {
+    const q = norm(input.value).replaceAll('×','x');
+    const moves = compactMoves(input.value);
+    const results = [];
+    for (const [title,key] of links) {
+      if (norm(title).includes(q)) results.push([title,'Page',() => action(key, input)]);
+    }
+    if (q) for (const {id,short} of algorithmEvents) {
+      const {cases,labels} = sections[id];
+      function open(set,c) {
+        loadSection(id);
+        try { localStorage.setItem('cubeflowPuzzle', id); } catch {}
+        db.set = tab = set;
+        persist();
+        navigate('library');
+        if (c) detail(c);
+      }
+      const prefix = norm(short).replaceAll('×','x');
+      for (const [set,label] of Object.entries(labels)) {
+        if ((prefix+norm(set+' '+label)).includes(q))
+          results.push([set,short+' · '+label,() => open(set)]);
+      }
+      for (const c of cases) {
+        const text = searchText(c);
+        if (text.labels.includes(q) || (prefix+norm(c.name)).includes(q) ||
+            (moves && text.moves.includes(moves)))
+          results.push([c.name,short+' · '+c.set+' · '+c.group,() => open(c.set,c)]);
+      }
+    }
+    list.replaceChildren();
+    list.scrollTop = 0;
+    if (!results.length) list.textContent = 'No matches. Try another name or move sequence.';
+    let shown = 0;
+    function append() {
+      for (const [title,context,go] of results.slice(shown,shown+30)) {
+        const row = document.createElement('button');
+        const caption = document.createElement('small');
+        caption.textContent = context;
+        row.append(title,caption);
+        row.onclick = () => { modal.close(); go(); };
+        list.append(row);
+        shown++;
+      }
+      if (shown < results.length) {
+        const more = document.createElement('button');
+        more.textContent = 'Show more results';
+        more.onclick = () => { more.remove(); append(); };
+        list.append(more);
+      }
+    }
+    append();
+  }
+  input.oninput = render;
+  input.onkeydown = e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      list.querySelector('button')?.click();
+    }
+  };
+  render();
+  input.focus();
+}
 
 </script>
 

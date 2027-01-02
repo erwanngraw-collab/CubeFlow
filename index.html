@@ -118,8 +118,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <link rel="stylesheet" href="devlog.css">
     <link rel="stylesheet" href="shortcuts.css">
     <link rel="stylesheet" href="algorithms.css">
+    <link rel="stylesheet" href="site.css">
 </head>
   <body>
+    <a class="skip-main" href="#main">Skip to content</a>
+    <div id="reading-progress" aria-hidden="true"></div>
+    <div id="site-loading" role="status">Loading CubeFlow</div>
     <header>
       <div class="wrap bar">
         <a class="brand" href="#timer" aria-label="Cubeflow home"
@@ -138,7 +142,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div id="tools"></div>
       </div>
     </header>
-    <main class="wrap" id="main"></main>
+    <main class="wrap" id="main" tabindex="-1"></main>
+    <aside id="storage-banner" aria-label="Cookies and storage" hidden>
+      <div><strong>Cookies &amp; storage</strong><p>CubeFlow saves your solves, progress and preferences in this browser. No tracking cookies.</p></div>
+      <button class="primary">Got it</button>
+    </aside>
+    <button id="back-top" aria-label="Back to top" title="Back to top" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+    </button>
     <dialog id="modal"></dialog>
     <div id="toast" role="status"></div>
     <script>
@@ -2585,6 +2596,7 @@ SOFTWARE.
     <script src="extended-three.js"></script>
     <script src="extra-puzzles.js"></script>
     <script src="app.js"></script>
+    <script src="site.js"></script>
 
   </body>
 </html>

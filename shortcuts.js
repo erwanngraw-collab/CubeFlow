@@ -8,7 +8,6 @@ const idleKeys = [
   ['I', 'Toggle inspection', 'inspect'],
   ['S', 'Manage sessions', 'sessions'],
   ['E', 'Enter a time manually', 'manual'],
-  ['L', 'View last solve', 'edit'],
   ['2', 'Toggle +2 on last solve', 'plus'],
   ['D', 'Toggle DNF on last solve', 'dnf'],
 ];
