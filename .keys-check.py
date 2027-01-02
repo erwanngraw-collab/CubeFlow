@@ -20,20 +20,26 @@ with sync_playwright() as p:
  key('Control+z')
  assert ev('Solves.rows(timerEvent).length')==1
  t.locator('#touchZone').focus()
- for i,k in enumerate('cvbnm'):
+ keys=[*"aghjk;'cvbnm,.",'AltLeft','AltRight','AltGraph']
+ for i,k in enumerate(keys):
   t.wait_for_timeout(600)
-  key(k)
+  def tap():
+   if k=='AltGraph':
+    ev("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'AltGraph',code:'AltRight',ctrlKey:true,altKey:true,bubbles:true}))")
+   else:
+    key(k)
+  tap()
   key('Space',delay=480)
   t.wait_for_timeout(250)
-  key(k)
+  tap()
   print(k,t.inner_text('#total'))
   assert ev('Solves.visibleRows(timerEvent).length')==i+1
  key('t')
- assert t.inner_text('#total')=='6 solves'
+ assert t.inner_text('#total')==f'{len(keys)+1} solves'
  ev("navigate('history')")
  key('t')
- assert t.locator('.sv-data tbody tr').count()==5
+ assert t.locator('.sv-data tbody tr').count()==len(keys)
  key('t')
- assert t.locator('.sv-data tbody tr').count()==6
+ assert t.locator('.sv-data tbody tr').count()==len(keys)+1
  assert not errors,errors
  print('passed')

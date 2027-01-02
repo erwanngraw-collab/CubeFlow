@@ -21,7 +21,9 @@ function shortcutHTML() {
     ${group('Timing', [
       ['Space', 'Hold and release to start'],
       ['Space', 'Stop or record a split'],
-      ['C V B N M', 'Any one stops or splits'],
+      ["A G H J K ; '", 'Any one stops or splits'],
+      ['C V B N M , .', 'Any one stops or splits'],
+      ['Alt / AltGr', 'Stop or record a split'],
       ['Backspace', 'Stop and save as DNF'],
       ['Esc', 'Cancel attempt or exit fullscreen'],
     ])}

@@ -822,7 +822,10 @@ const Timer = (() => {
       if (!e.repeat) Solves.deleteLatest(timerEvent);
       return;
     }
-    if (!active || document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!active || document.querySelector('dialog[open]')) return;
+    // AltGr can arrive as Ctrl+Alt on Windows.
+    const alt = e.key === 'Alt' || e.key === 'AltGraph' || e.code === 'AltLeft' || e.code === 'AltRight';
+    if (e.metaKey || ((e.ctrlKey || e.altKey) && !alt)) return;
     if (e.key === 'Escape') {
       if (e.repeat) return;
       if (inspected && stage !== 'running') {
@@ -849,7 +852,7 @@ const Timer = (() => {
         return;
       }
     }
-    if (stage === 'running' && /^[cvbnm]$/i.test(e.key)) {
+    if (stage === 'running' && (alt || /^[aghjk;',.cvbnm]$/i.test(e.key))) {
       e.preventDefault();
       if (!e.repeat) press(e, e.code);
       return;
